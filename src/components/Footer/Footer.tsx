@@ -113,6 +113,41 @@ export const Footer: React.FC = () => {
                 </li>
               </ul>
             </div>
+
+            <div>
+              <h4 className="font-sans text-[12px] font-bold uppercase tracking-[0.08em] text-saffron mb-4">
+                Social
+              </h4>
+              <ul className="list-none flex flex-col gap-3">
+                <li>
+                  <a
+                    href="https://www.instagram.com/maxiiiapp/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="MAXIII on Instagram"
+                    className={`${linkClass} inline-flex items-center gap-2`}
+                    data-cursor="link"
+                  >
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.9"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                      <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+                    </svg>
+                    <span>Instagram</span>
+                  </a>
+                </li>
+              </ul>
+            </div>
           </div>
         </div>
 
