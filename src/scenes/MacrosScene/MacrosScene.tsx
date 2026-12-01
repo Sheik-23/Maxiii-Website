@@ -39,9 +39,12 @@ export const MacrosScene: React.FC = () => {
       className="relative w-full h-svh min-h-svh max-[860px]:h-auto bg-mustard text-black flex flex-col justify-between pt-[calc(74px+env(safe-area-inset-top))] px-0 pb-[calc(20px+env(safe-area-inset-bottom))] max-[860px]:pt-[calc(74px+env(safe-area-inset-top))] max-[860px]:pb-[calc(32px+env(safe-area-inset-bottom))] max-[860px]:gap-5 overflow-hidden box-border"
       aria-label="Macro Tracking Poster"
     >
-      <header className="shrink-0 px-10 pb-[10px] max-[860px]:px-5 flex justify-between items-baseline border-b-2 border-black mb-0 relative z-10">
-        <span className="font-sans text-[14px] font-bold tracking-[0.08em] uppercase inline-flex items-center gap-[10px] before:content-[''] before:w-2 before:h-2 before:rounded-full before:bg-black before:inline-block">
-          ALL MACROS INCLUDED
+      <header className="shrink-0 px-10 pb-3 max-[860px]:px-5 flex justify-between items-baseline gap-4 border-b-2 border-black mb-0 relative z-10">
+        <span className="font-display text-[clamp(1.6rem,2.5vw,2.2rem)] uppercase tracking-[0.02em] leading-none text-black">
+          COMPLETE MACROS
+        </span>
+        <span className="font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-black/75 max-[860px]:hidden">
+          Carbohydrates • Fibre • Protein • Fat
         </span>
       </header>
 

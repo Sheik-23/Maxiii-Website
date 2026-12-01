@@ -13,24 +13,11 @@ export const Navbar: React.FC = () => {
   const toggleBtnRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();
 
-  const norm = location.pathname.replace(/\/+$/, '') || '/';
-  const isLegalPage =
-    norm === '/privacy' ||
-    norm === '/privacy-policy' ||
-    norm === '/terms' ||
-    norm === '/terms-and-conditions' ||
-    norm === '/cookie-policy' ||
-    norm === '/contact';
-
   useEffect(() => {
-    // On terms and privacy pages, navbar is fixed (always visible, never hidden on scroll)
-    if (isLegalPage) {
-      setIsHidden(false);
-      setIsDarkTheme(false);
-      return;
-    }
-
     let rafId: number | null = null;
+
+    lastScrollY.current = window.scrollY;
+    setIsHidden(false);
 
     const updateNavbarState = () => {
       rafId = null;
@@ -54,12 +41,14 @@ export const Navbar: React.FC = () => {
           setIsDarkTheme(false);
         } else if (section) {
           const id = section.id;
-          // Features (mustard) on Home or light sections require dark navbar
-          if (id === 'features' || id === 'feature-macros' || id === 'feature-closing') {
+          // Features (mustard) on Home requires dark navbar
+          if (id === 'features') {
             setIsDarkTheme(true);
           } else {
             setIsDarkTheme(false);
           }
+        } else {
+          setIsDarkTheme(false);
         }
       }
     };
@@ -76,7 +65,7 @@ export const Navbar: React.FC = () => {
       window.removeEventListener('scroll', handleScroll);
       if (rafId !== null) cancelAnimationFrame(rafId);
     };
-  }, [location.pathname, isLegalPage]);
+  }, [location.pathname]);
 
   return (
     <>
@@ -86,7 +75,7 @@ export const Navbar: React.FC = () => {
 
       <header
         className={`fixed top-0 left-0 w-full z-[1000] flex items-center justify-between pt-[calc(20px+env(safe-area-inset-top))] px-10 pb-5 max-[860px]:pt-[calc(16px+env(safe-area-inset-top))] max-[860px]:px-5 max-[860px]:pb-4 transition-[transform,color] duration-[400ms] ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-none ${
-          isHidden && !isLegalPage ? '-translate-y-[110%]' : ''
+          isHidden ? '-translate-y-[110%]' : ''
         } ${isDarkTheme ? '!text-black' : 'text-cream'}`}
         role="banner"
       >

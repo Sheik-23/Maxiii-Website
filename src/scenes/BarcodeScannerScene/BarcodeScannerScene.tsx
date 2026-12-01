@@ -163,7 +163,7 @@ export const BarcodeScannerScene: React.FC = () => {
         </svg>
       </div>
 
-      <div className="relative z-[3] mt-[clamp(40px,10vw,80px)]" data-motion="giant-type">
+      <div className="relative z-[3] w-full max-w-[1320px] mx-auto mt-[clamp(36px,8vw,72px)]" data-motion="giant-type">
         <h2
           className="font-display text-[clamp(6.5rem,24vw,22rem)] max-[900px]:text-[clamp(4.5rem,20vw,9rem)] leading-[0.85] tracking-[-0.03em] uppercase m-0 [text-shadow:0_10px_40px_rgba(0,0,0,0.4)]"
           aria-label="Scan it."
@@ -186,11 +186,14 @@ export const BarcodeScannerScene: React.FC = () => {
       </div>
 
       <div
-        className="relative z-[4] max-w-[460px] mb-[clamp(20px,4vw,40px)] ml-auto mr-[clamp(10px,4vw,40px)] max-[900px]:mr-0 max-[900px]:ml-0 max-[900px]:max-w-[420px]"
+        className="relative z-[4] w-full max-w-[1320px] mx-auto flex justify-end max-[900px]:justify-start mb-[clamp(16px,3vw,32px)]"
         data-motion="supporting-text"
       >
-        <p ref={copyRef} className="font-serif text-[clamp(1.15rem,1.8vw,1.55rem)] max-[900px]:text-[1.1rem] leading-[1.55] text-cream m-0">
-          Point your camera at a barcode and add the food to your day.
+        <p
+          ref={copyRef}
+          className="font-serif text-[clamp(1.15rem,1.8vw,1.55rem)] max-[900px]:text-[1.1rem] leading-[1.55] text-cream max-w-[520px] max-[900px]:max-w-[420px] m-0 [text-shadow:0_4px_24px_rgba(0,0,0,0.45)]"
+        >
+          Use the MAXIII app to scan food barcodes and log your meals in seconds.
         </p>
       </div>
     </section>

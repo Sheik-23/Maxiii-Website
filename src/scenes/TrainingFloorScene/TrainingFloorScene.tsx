@@ -5,19 +5,24 @@ import { prefersReducedMotion } from '../../motion/tokens';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const ROW_CLASS = 'flex items-center gap-[clamp(24px,4vw,48px)] whitespace-nowrap will-change-transform';
+const ROW_OUTER_CLASS = 'overflow-visible will-change-[transform,opacity]';
+const ROW_TRACK_CLASS = 'js-row-track flex items-center gap-[clamp(24px,4vw,48px)] whitespace-nowrap w-max -ml-[10vw] will-change-transform';
 const WORD_FILLED_CLASS =
-  'font-display text-[clamp(4.5rem,13vw,12rem)] max-md:text-[clamp(3.2rem,15vw,5.5rem)] leading-[0.9] tracking-[-0.02em] uppercase text-cream transition-[color,-webkit-text-stroke] duration-[400ms] ease-[cubic-bezier(0.16,1,0.3,1)]';
+  'font-display text-[clamp(4.5rem,13vw,12rem)] max-md:text-[clamp(3.2rem,15vw,5.5rem)] leading-[0.9] tracking-[-0.02em] uppercase text-cream';
 const WORD_OUTLINED_CLASS =
-  'js-outlined-word font-display text-[clamp(4.5rem,13vw,12rem)] max-md:text-[clamp(3.2rem,15vw,5.5rem)] leading-[0.9] tracking-[-0.02em] uppercase text-transparent [-webkit-text-stroke:2px_#FBF1DC] max-md:[-webkit-text-stroke:1.5px_#FBF1DC] transition-[color,-webkit-text-stroke] duration-[400ms] ease-[cubic-bezier(0.16,1,0.3,1)] data-[settle=true]:!text-cream data-[settle=true]:![-webkit-text-stroke:0px_transparent]';
+  'font-display text-[clamp(4.5rem,13vw,12rem)] max-md:text-[clamp(3.2rem,15vw,5.5rem)] leading-[0.9] tracking-[-0.02em] uppercase text-transparent [-webkit-text-stroke:2px_#FBF1DC] max-md:[-webkit-text-stroke:1.5px_#FBF1DC]';
 const DOT_CLASS = 'font-display text-[clamp(3rem,8vw,8rem)] text-saffron';
+
+const ROWS_CONFIG = [
+  { id: 'r1', outlined: false, fromX: -2, toX: -12 },
+  { id: 'r2', outlined: true, fromX: -12, toX: -2 },
+  { id: 'r3', outlined: false, fromX: -4, toX: -15 },
+  { id: 'r4', outlined: true, fromX: -14, toX: -4 }
+] as const;
 
 export const TrainingFloorScene: React.FC = () => {
   const containerRef = useRef<HTMLElement>(null);
-  const row1Ref = useRef<HTMLDivElement>(null);
-  const row2Ref = useRef<HTMLDivElement>(null);
-  const row3Ref = useRef<HTMLDivElement>(null);
-  const row4Ref = useRef<HTMLDivElement>(null);
+  const rowOuterRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   useEffect(() => {
     if (prefersReducedMotion() || !containerRef.current) return;
@@ -26,55 +31,19 @@ export const TrainingFloorScene: React.FC = () => {
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: containerRef.current,
-          start: 'top 70%',
-          toggleActions: 'play none none none'
+          start: 'top 76%',
+          once: true
         }
       });
 
-      if (row1Ref.current) {
+      const validOuters = rowOuterRefs.current.filter(Boolean) as HTMLDivElement[];
+      if (validOuters.length > 0) {
         tl.fromTo(
-          row1Ref.current,
-          { xPercent: -25, y: -24, opacity: 0.6 },
-          { xPercent: 0, y: 0, opacity: 1, duration: 0.8, ease: 'power3.out' },
+          validOuters,
+          { y: -20, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.8, stagger: 0.06, ease: 'power3.out' },
           0
         );
-      }
-
-      if (row2Ref.current) {
-        tl.fromTo(
-          row2Ref.current,
-          { xPercent: 25, y: -24, opacity: 0.6 },
-          { xPercent: 0, y: 0, opacity: 1, duration: 0.8, ease: 'power3.out' },
-          0.06
-        );
-
-        tl.call(() => {
-          const words = row2Ref.current?.querySelectorAll('.js-outlined-word');
-          words?.forEach((w) => w.setAttribute('data-settle', 'true'));
-        }, undefined, 0.75);
-      }
-
-      if (row3Ref.current) {
-        tl.fromTo(
-          row3Ref.current,
-          { xPercent: -25, y: -24, opacity: 0.6 },
-          { xPercent: 0, y: 0, opacity: 1, duration: 0.8, ease: 'power3.out' },
-          0.12
-        );
-      }
-
-      if (row4Ref.current) {
-        tl.fromTo(
-          row4Ref.current,
-          { xPercent: 25, y: -24, opacity: 0.6 },
-          { xPercent: 0, y: 0, opacity: 1, duration: 0.8, ease: 'power3.out' },
-          0.18
-        );
-
-        tl.call(() => {
-          const words = row4Ref.current?.querySelectorAll('.js-outlined-word');
-          words?.forEach((w) => w.setAttribute('data-settle', 'true'));
-        }, undefined, 0.85);
       }
 
       const scrollConfig = {
@@ -84,18 +53,25 @@ export const TrainingFloorScene: React.FC = () => {
         scrub: true
       };
 
-      if (row1Ref.current) gsap.to(row1Ref.current, { xPercent: -14, ease: 'none', scrollTrigger: scrollConfig });
-      if (row2Ref.current) gsap.to(row2Ref.current, { xPercent: 12, ease: 'none', scrollTrigger: scrollConfig });
-      if (row3Ref.current) gsap.to(row3Ref.current, { xPercent: -18, ease: 'none', scrollTrigger: scrollConfig });
-      if (row4Ref.current) gsap.to(row4Ref.current, { xPercent: 10, ease: 'none', scrollTrigger: scrollConfig });
+      // Drive horizontal scroll scrub strictly on inner tracks so entrance y/opacity never collides with xPercent
+      ROWS_CONFIG.forEach((cfg, idx) => {
+        const track = rowOuterRefs.current[idx]?.querySelector('.js-row-track');
+        if (track) {
+          gsap.fromTo(
+            track,
+            { xPercent: cfg.fromX },
+            { xPercent: cfg.toX, ease: 'none', scrollTrigger: scrollConfig }
+          );
+        }
+      });
 
       const copyLines = containerRef.current?.querySelectorAll('.js-copy-line');
       if (copyLines && copyLines.length > 0) {
         tl.fromTo(
           copyLines,
-          { yPercent: 105, opacity: 0 },
-          { yPercent: 0, opacity: 0.95, duration: 0.8, stagger: 0.06, ease: 'power3.out' },
-          0.3
+          { y: 28, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.8, stagger: 0.08, ease: 'power3.out' },
+          0.2
         );
       }
     }, containerRef);
@@ -113,48 +89,49 @@ export const TrainingFloorScene: React.FC = () => {
       }}
       aria-label="Fuel the lift Poster"
     >
-      <div className="absolute inset-x-0 top-0 bottom-[26%] flex flex-col justify-evenly pointer-events-none select-none z-[1] opacity-90" data-motion="giant-type">
-        <div ref={row1Ref} className={ROW_CLASS}>
-          <span className={WORD_FILLED_CLASS}>Fuel the lift</span>
-          <span className={DOT_CLASS}>•</span>
-          <span className={WORD_FILLED_CLASS}>Fuel the lift</span>
-        </div>
-
-        <div ref={row2Ref} className={ROW_CLASS}>
-          <span className={WORD_OUTLINED_CLASS}>Fuel the lift</span>
-          <span className={DOT_CLASS}>•</span>
-          <span className={WORD_OUTLINED_CLASS}>Fuel the lift</span>
-        </div>
-
-        <div ref={row3Ref} className={ROW_CLASS}>
-          <span className={WORD_FILLED_CLASS}>Fuel the lift</span>
-          <span className={DOT_CLASS}>•</span>
-          <span className={WORD_FILLED_CLASS}>Fuel the lift</span>
-        </div>
-
-        <div ref={row4Ref} className={ROW_CLASS}>
-          <span className={WORD_OUTLINED_CLASS}>Fuel the lift</span>
-          <span className={DOT_CLASS}>•</span>
-          <span className={WORD_OUTLINED_CLASS}>Fuel the lift</span>
-        </div>
+      <div
+        className="absolute inset-x-0 top-0 bottom-[26%] max-[900px]:bottom-[34%] flex flex-col justify-evenly pointer-events-none select-none z-[1] opacity-90"
+        data-motion="giant-type"
+      >
+        {ROWS_CONFIG.map((cfg, idx) => {
+          const wordClass = cfg.outlined ? WORD_OUTLINED_CLASS : WORD_FILLED_CLASS;
+          return (
+            <div
+              key={cfg.id}
+              ref={(el) => {
+                rowOuterRefs.current[idx] = el;
+              }}
+              className={ROW_OUTER_CLASS}
+            >
+              <div className={ROW_TRACK_CLASS}>
+                {[0, 1, 2, 3].map((rep) => (
+                  <React.Fragment key={rep}>
+                    <span className={wordClass}>Fuel the lift</span>
+                    <span className={DOT_CLASS} aria-hidden="true">•</span>
+                  </React.Fragment>
+                ))}
+              </div>
+            </div>
+          );
+        })}
       </div>
 
       {/* Smooth cobalt scrim rising behind the editorial footer band */}
       <div
-        className="absolute inset-x-0 bottom-0 h-[48%] pointer-events-none z-[2] bg-gradient-to-t from-[#09157a] via-[#0b188a]/95 to-transparent"
+        className="absolute inset-x-0 bottom-0 h-[48%] max-[900px]:h-[58%] pointer-events-none z-[2] bg-gradient-to-t from-[#09157a] via-[#0b188a]/95 to-transparent"
         aria-hidden="true"
       />
 
       {/* Editorial Copy Block matching Hero / Macros / Adaptive posters */}
       <div
-        className="relative z-[3] grid grid-cols-[1.15fr_1fr] max-[900px]:grid-cols-1 gap-8 max-[900px]:gap-4 items-end w-full"
+        className="relative z-[3] isolate grid grid-cols-[1.15fr_1fr] max-[900px]:grid-cols-1 gap-8 max-[900px]:gap-4 items-end w-full"
         data-motion="supporting-text"
       >
-        <h2 className="js-copy-line font-serif italic text-[clamp(2.2rem,4.6vw,4.2rem)] leading-[1.02] tracking-[-0.02em] text-cream m-0">
+        <h2 className="js-copy-line font-serif italic text-[clamp(2.2rem,4.6vw,4.2rem)] leading-[1.02] tracking-[-0.02em] text-cream m-0 will-change-[transform,opacity]">
           "Built for lifters, not guesswork."
         </h2>
-        <p className="js-copy-line font-serif text-[clamp(1.08rem,1.5vw,1.35rem)] max-[900px]:text-[1.06rem] leading-[1.52] text-cream/95 max-w-[500px] m-0">
-          Hit daily protein for recovery, pair carbs with fibre for output, and log meals right on the gym floor without slowing down.
+        <p className="js-copy-line font-serif text-[clamp(1.08rem,1.5vw,1.35rem)] max-[900px]:text-[1.06rem] leading-[1.52] text-cream/95 max-w-[500px] m-0 will-change-[transform,opacity]">
+          Stay on top of your protein, fuel your workouts with the right carbs, and log your meals wherever you are.
         </p>
       </div>
     </section>

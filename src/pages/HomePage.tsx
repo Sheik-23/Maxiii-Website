@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { HeroScene } from '../scenes/HeroScene/HeroScene';
 import { MacrosScene } from '../scenes/MacrosScene/MacrosScene';
+import { AdaptiveTdeeScene } from '../scenes/AdaptiveTdeeScene/AdaptiveTdeeScene';
 import { HomeFoodScene } from '../scenes/HomeFoodScene/HomeFoodScene';
 import { AdaptiveTargetScene } from '../scenes/AdaptiveTargetScene/AdaptiveTargetScene';
 import { TrainingFloorScene } from '../scenes/TrainingFloorScene/TrainingFloorScene';
@@ -25,7 +26,7 @@ export const HomePage: React.FC = () => {
 
     const scrollTarget = ['training', 'scanner', 'join'].includes(pathTarget)
       ? pathTarget
-      : ['features', 'training', 'scanner', 'join'].includes(hashTarget)
+      : ['features', 'adaptive-tdee', 'training', 'scanner', 'join'].includes(hashTarget)
         ? hashTarget
         : null;
 
@@ -60,6 +61,11 @@ export const HomePage: React.FC = () => {
       id: 'features',
       component: <MacrosScene />,
       color: POSTER_COLORS.mustard
+    },
+    {
+      id: 'adaptive-tdee',
+      component: <AdaptiveTdeeScene />,
+      color: POSTER_COLORS.black
     },
     {
       id: 'home-food',
