@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://maxiii.app/sitemap.xml
+Sitemap: https://www.maxiii.app/sitemap.xml
