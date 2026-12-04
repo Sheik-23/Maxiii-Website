@@ -22,7 +22,7 @@ An art-directed, cinematic, Awwwards Site of the Day caliber marketing website f
 ├── public/
 │   ├── favicon.svg                    # SVG icon mark
 │   ├── manifest.json                  # Web App Manifest
-│   ├── og-image.svg                   # 1200x630 editorial poster OG image
+│   ├── preview-img.png                # Social share preview image
 │   ├── robots.txt                     # Crawler directives
 │   ├── sitemap.xml                    # Canonical XML sitemap
 │   └── textures/

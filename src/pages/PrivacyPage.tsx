@@ -93,7 +93,7 @@ export const PrivacyPage: React.FC = () => {
             </div>
 
             <div className={styles.paragraph}>
-              <strong>How do you exercise your rights?</strong> The easiest way to exercise your rights is by visiting <a className={styles.inlineLink} target="_blank" rel="noopener noreferrer" href="https://maxiii.app/contact">https://maxiii.app/contact</a>, or by contacting us. We will consider and act upon any request in accordance with applicable data protection laws.
+              <strong>How do you exercise your rights?</strong> The easiest way to exercise your rights is by visiting <a className={styles.inlineLink} target="_blank" rel="noopener noreferrer" href="https://www.maxiii.app/contact">https://www.maxiii.app/contact</a>, or by contacting us. We will consider and act upon any request in accordance with applicable data protection laws.
             </div>
 
             <div className={styles.paragraph}>
@@ -211,7 +211,7 @@ export const PrivacyPage: React.FC = () => {
             </div>
 
             <div className={styles.paragraph}>
-              Like many businesses, we also collect information through cookies and similar technologies. You can find out more about this in our Cookie Notice: <a className={styles.inlineLink} target="_blank" rel="noopener noreferrer" href="https://maxiii.app/cookie-policy">https://maxiii.app/cookie-policy</a>.
+              Like many businesses, we also collect information through cookies and similar technologies. You can find out more about this in our Cookie Notice: <a className={styles.inlineLink} target="_blank" rel="noopener noreferrer" href="https://www.maxiii.app/cookie-policy">https://www.maxiii.app/cookie-policy</a>.
             </div>
 
             <div className={styles.paragraph}>The information we collect includes:</div>
@@ -391,7 +391,7 @@ export const PrivacyPage: React.FC = () => {
             </div>
 
             <div className={styles.paragraph}>
-              Specific information about how we use such technologies and how you can refuse certain cookies is set out in our Cookie Notice: <a className={styles.inlineLink} target="_blank" rel="noopener noreferrer" href="https://maxiii.app/cookie-policy">https://maxiii.app/cookie-policy</a>.
+              Specific information about how we use such technologies and how you can refuse certain cookies is set out in our Cookie Notice: <a className={styles.inlineLink} target="_blank" rel="noopener noreferrer" href="https://www.maxiii.app/cookie-policy">https://www.maxiii.app/cookie-policy</a>.
             </div>
 
             <div className={styles.subSection}>
@@ -498,7 +498,7 @@ export const PrivacyPage: React.FC = () => {
             <div className={styles.paragraph}>How to contact us:</div>
 
             <ul className={styles.list}>
-              <li className={styles.listItem}><strong>Online:</strong> <a className={styles.inlineLink} target="_blank" rel="noopener noreferrer" href="https://maxiii.app/contact">https://maxiii.app/contact</a></li>
+              <li className={styles.listItem}><strong>Online:</strong> <a className={styles.inlineLink} target="_blank" rel="noopener noreferrer" href="https://www.maxiii.app/contact">https://www.maxiii.app/contact</a></li>
               <li className={styles.listItem}><strong>Email: </strong><a className={styles.inlineLink} target="_blank" rel="noopener noreferrer" href="mailto:privacy@maxiii.app">privacy@maxiii.app</a></li>
               <li className={styles.listItem}><strong>Post: </strong>See &ldquo;<a className={styles.inlineLink} href="#contact">HOW CAN YOU CONTACT US ABOUT THIS NOTICE?</a>&rdquo;</li>
             </ul>
@@ -542,7 +542,7 @@ export const PrivacyPage: React.FC = () => {
             </div>
 
             <div className={styles.paragraph}>
-              <strong><u>Cookies and similar technologies:</u></strong> Most Web browsers are set to accept cookies by default. If you prefer, you can usually choose to set your browser to remove cookies and to reject cookies. If you choose to remove cookies or reject cookies, this could affect certain features or services of our Services. For further information, please see our Cookie Notice: <a className={styles.inlineLink} target="_blank" rel="noopener noreferrer" href="https://maxiii.app/cookie-policy">https://maxiii.app/cookie-policy</a>.
+              <strong><u>Cookies and similar technologies:</u></strong> Most Web browsers are set to accept cookies by default. If you prefer, you can usually choose to set your browser to remove cookies and to reject cookies. If you choose to remove cookies or reject cookies, this could affect certain features or services of our Services. For further information, please see our Cookie Notice: <a className={styles.inlineLink} target="_blank" rel="noopener noreferrer" href="https://www.maxiii.app/cookie-policy">https://www.maxiii.app/cookie-policy</a>.
             </div>
 
             <div className={styles.paragraph}>
@@ -731,7 +731,7 @@ export const PrivacyPage: React.FC = () => {
             </ul>
 
             <div className={styles.paragraph}>
-              To exercise these rights or raise a grievance, email <a className={styles.inlineLink} target="_blank" rel="noopener noreferrer" href="mailto:privacy@maxili.app">privacy@maxili.app</a> or use the contact form at <a className={styles.inlineLink} target="_blank" rel="noopener noreferrer" href="https://maxiii.app/contact">https://maxiii.app/contact</a>. We will respond within a reasonable time and in any case within the period required by law. If you are not satisfied with our response, you may complain to the Data Protection Board of India. MAXIII is intended for people aged 18 and over. We do not knowingly collect personal data from children.
+              To exercise these rights or raise a grievance, email <a className={styles.inlineLink} target="_blank" rel="noopener noreferrer" href="mailto:privacy@maxiii.app">privacy@maxiii.app</a> or use the contact form at <a className={styles.inlineLink} target="_blank" rel="noopener noreferrer" href="https://www.maxiii.app/contact">https://www.maxiii.app/contact</a>. We will respond within a reasonable time and in any case within the period required by law. If you are not satisfied with our response, you may complain to the Data Protection Board of India. MAXIII is intended for people aged 18 and over. We do not knowingly collect personal data from children.
             </div>
           </section>
 
@@ -749,7 +749,7 @@ export const PrivacyPage: React.FC = () => {
           <section id="contact" className={styles.legalSection}>
             <h2 className={styles.sectionH2}>16. HOW CAN YOU CONTACT US ABOUT THIS NOTICE?</h2>
             <div className={styles.paragraph}>
-              If you have questions or comments about this notice, you may email us at <a className={styles.inlineLink} target="_blank" rel="noopener noreferrer" href="mailto:privacy@maxili.app">privacy@maxili.app</a> or contact us by post at:
+              If you have questions or comments about this notice, you may email us at <a className={styles.inlineLink} target="_blank" rel="noopener noreferrer" href="mailto:privacy@maxiii.app">privacy@maxiii.app</a> or contact us by post at:
             </div>
 
             <div className={styles.addressBox}>
@@ -763,7 +763,7 @@ export const PrivacyPage: React.FC = () => {
           <section id="request" className={styles.legalSection}>
             <h2 className={styles.sectionH2}>17. HOW CAN YOU REVIEW, UPDATE, OR DELETE THE DATA WE COLLECT FROM YOU?</h2>
             <div className={styles.paragraph}>
-              Based on the applicable laws of your country or state of residence in the US, you may have the right to request access to the personal information we collect from you, details about how we have processed it, correct inaccuracies, or delete your personal information. You may also have the right to withdraw your consent to our processing of your personal information. These rights may be limited in some circumstances by applicable law. To request to review, update, or delete your personal information, please visit: <a className={styles.inlineLink} target="_blank" rel="noopener noreferrer" href="https://maxiii.app/contact">https://maxiii.app/contact</a>.
+              Based on the applicable laws of your country or state of residence in the US, you may have the right to request access to the personal information we collect from you, details about how we have processed it, correct inaccuracies, or delete your personal information. You may also have the right to withdraw your consent to our processing of your personal information. These rights may be limited in some circumstances by applicable law. To request to review, update, or delete your personal information, please visit: <a className={styles.inlineLink} target="_blank" rel="noopener noreferrer" href="https://www.maxiii.app/contact">https://www.maxiii.app/contact</a>.
             </div>
           </section>
         </div>
