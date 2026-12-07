@@ -100,6 +100,7 @@ export const TransitionProvider: React.FC<TransitionProviderProps> = ({ children
   }, []);
 
   const updateTitle = useCallback((pathname: string) => {
+    const norm = pathname.replace(/\/+$/, '') || '/';
     const meta = getRouteMeta(pathname);
     if (meta.name === 'Overview') {
       document.title = SEO_CONFIG.title;
@@ -107,6 +108,45 @@ export const TransitionProvider: React.FC<TransitionProviderProps> = ({ children
       document.title = SEO_CONFIG.featuresTitle;
     } else {
       document.title = `${meta.name} | MAXIII`;
+    }
+
+    const baseUrl = SEO_CONFIG.canonical.replace(/\/+$/, '');
+    const isHomeAlias = norm === '/' || norm === '/training' || norm === '/scanner' || norm === '/join';
+    const canonicalPath = isHomeAlias
+      ? '/'
+      : norm === '/privacy-policy'
+        ? '/privacy'
+        : norm === '/terms-and-conditions'
+          ? '/terms'
+          : norm;
+
+    const canonicalEl = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (canonicalEl) {
+      canonicalEl.href = `${baseUrl}${canonicalPath}`;
+    }
+
+    const descEl = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+    if (descEl) {
+      descEl.content = meta.name === 'Features' ? SEO_CONFIG.featuresDescription : SEO_CONFIG.description;
+    }
+
+    const isNoindex =
+      canonicalPath === '/terms' ||
+      canonicalPath === '/cookie-policy' ||
+      canonicalPath === '/privacy' ||
+      canonicalPath === '/contact' ||
+      meta.name === 'Page Not Found';
+
+    let robotsEl = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+    if (isNoindex) {
+      if (!robotsEl) {
+        robotsEl = document.createElement('meta');
+        robotsEl.name = 'robots';
+        document.head.appendChild(robotsEl);
+      }
+      robotsEl.content = 'noindex, follow';
+    } else if (robotsEl) {
+      robotsEl.content = 'index, follow';
     }
   }, []);
 
