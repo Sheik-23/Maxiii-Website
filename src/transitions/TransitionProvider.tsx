@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef, useCallback, lazy, Suspense } from 
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   resolveTransition,
-  getRouteMeta,
   type RouteTransitionType
 } from './transitions.config';
 import {
@@ -11,7 +10,6 @@ import {
 } from './TransitionContext';
 import { resetScroll, getLenis } from '../hooks/useLenis';
 import { prefersReducedMotion } from '../motion/tokens';
-import { SEO_CONFIG } from '../config/seo';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
@@ -97,57 +95,6 @@ export const TransitionProvider: React.FC<TransitionProviderProps> = ({ children
     return () => {
       isMountedRef.current = false;
     };
-  }, []);
-
-  const updateTitle = useCallback((pathname: string) => {
-    const norm = pathname.replace(/\/+$/, '') || '/';
-    const meta = getRouteMeta(pathname);
-    if (meta.name === 'Overview') {
-      document.title = SEO_CONFIG.title;
-    } else if (meta.name === 'Features') {
-      document.title = SEO_CONFIG.featuresTitle;
-    } else {
-      document.title = `${meta.name} | MAXIII`;
-    }
-
-    const baseUrl = SEO_CONFIG.canonical.replace(/\/+$/, '');
-    const isHomeAlias = norm === '/' || norm === '/training' || norm === '/scanner' || norm === '/join';
-    const canonicalPath = isHomeAlias
-      ? '/'
-      : norm === '/privacy-policy'
-        ? '/privacy'
-        : norm === '/terms-and-conditions'
-          ? '/terms'
-          : norm;
-
-    const canonicalEl = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-    if (canonicalEl) {
-      canonicalEl.href = `${baseUrl}${canonicalPath}`;
-    }
-
-    const descEl = document.querySelector<HTMLMetaElement>('meta[name="description"]');
-    if (descEl) {
-      descEl.content = meta.name === 'Features' ? SEO_CONFIG.featuresDescription : SEO_CONFIG.description;
-    }
-
-    const isNoindex =
-      canonicalPath === '/terms' ||
-      canonicalPath === '/cookie-policy' ||
-      canonicalPath === '/privacy' ||
-      canonicalPath === '/contact' ||
-      meta.name === 'Page Not Found';
-
-    let robotsEl = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
-    if (isNoindex) {
-      if (!robotsEl) {
-        robotsEl = document.createElement('meta');
-        robotsEl.name = 'robots';
-        document.head.appendChild(robotsEl);
-      }
-      robotsEl.content = 'noindex, follow';
-    } else if (robotsEl) {
-      robotsEl.content = 'index, follow';
-    }
   }, []);
 
   const renderRouteComponent = (pathname: string) => {
@@ -278,7 +225,6 @@ export const TransitionProvider: React.FC<TransitionProviderProps> = ({ children
           if (isMountedRef.current) {
             setActivePath(cleanTarget);
           }
-          updateTitle(cleanTarget);
 
           // Give DOM a frame to mount and paint new page under the saffron screen
           await new Promise((r) => setTimeout(r, 60));
@@ -351,7 +297,6 @@ export const TransitionProvider: React.FC<TransitionProviderProps> = ({ children
                 document.documentElement.style.backgroundColor = destinationColor;
                 document.body.style.backgroundColor = destinationColor;
               }
-              updateTitle(cleanTarget);
               if (hash) {
                 setTimeout(() => {
                   scrollToHash(hash);
@@ -384,7 +329,6 @@ export const TransitionProvider: React.FC<TransitionProviderProps> = ({ children
             navigate(targetPath);
           }
           ScrollTrigger.refresh();
-          updateTitle(cleanTarget);
         }
       } finally {
         if (isMountedRef.current) {
@@ -396,7 +340,7 @@ export const TransitionProvider: React.FC<TransitionProviderProps> = ({ children
         }
       }
     },
-    [navigate, updateTitle, scrollToHash]
+    [navigate, scrollToHash]
   );
 
   const navigateWithTransition = useCallback(
@@ -415,10 +359,6 @@ export const TransitionProvider: React.FC<TransitionProviderProps> = ({ children
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, [runRouteTransition]);
-
-  useEffect(() => {
-    updateTitle(location.pathname);
-  }, [location.pathname, updateTitle]);
 
   const transitionState: TransitionState = {
     isTransitioning,
@@ -463,11 +403,10 @@ export const TransitionProvider: React.FC<TransitionProviderProps> = ({ children
         {/* Unified Curved Sheet Overlay: no text, no logo, pure destination color */}
         <div
           ref={sheetRef}
-          className={`fixed top-0 left-0 w-full h-screen z-[99990] will-change-transform ${
-            isTransitioning && transitionType === 'curved-sheet'
+          className={`fixed top-0 left-0 w-full h-screen z-[99990] will-change-transform ${isTransitioning && transitionType === 'curved-sheet'
               ? 'visible opacity-100 pointer-events-auto'
               : 'invisible opacity-0 pointer-events-none'
-          }`}
+            }`}
           style={{ backgroundColor: isTransitioning ? sheetColor : 'transparent' }}
           aria-hidden="true"
         >

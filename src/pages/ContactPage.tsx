@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { TransitionLink } from '../transitions/TransitionLink';
+import Seo from '../components/Seo';
 
 const REQUEST_TYPES = [
   'General question',
@@ -27,32 +28,6 @@ export const ContactPage: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    document.title = 'Contact | MAXIII';
-
-    let metaDesc = document.querySelector('meta[name="description"]');
-    let created = false;
-    if (!metaDesc) {
-      metaDesc = document.createElement('meta');
-      metaDesc.setAttribute('name', 'description');
-      document.head.appendChild(metaDesc);
-      created = true;
-    }
-    const previousDesc = metaDesc.getAttribute('content');
-    metaDesc.setAttribute(
-      'content',
-      'Contact the MAXIII team for general inquiries, support, feedback, or privacy and data requests.'
-    );
-
-    return () => {
-      if (created && metaDesc?.parentNode) {
-        metaDesc.parentNode.removeChild(metaDesc);
-      } else if (previousDesc && metaDesc) {
-        metaDesc.setAttribute('content', previousDesc);
-      }
-    };
-  }, []);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -147,6 +122,12 @@ export const ContactPage: React.FC = () => {
       className="bg-black text-cream min-h-svh pt-[calc(140px+env(safe-area-inset-top))] px-6 pb-[120px] max-[640px]:pt-[calc(110px+env(safe-area-inset-top))] max-[640px]:px-5 max-[640px]:pb-20"
       aria-label="Contact page"
     >
+      <Seo
+        title="Contact | Maxiii"
+        description="Contact the Maxiii team for support, feedback, or privacy requests."
+        path="/contact"
+        noindex
+      />
       <div className="max-w-[680px] mx-auto">
         <header className="border-b border-[rgba(251,241,220,0.2)] pb-7 mb-9">
           <div className="font-mono text-[12px] font-bold uppercase tracking-[0.12em] text-saffron mb-3">

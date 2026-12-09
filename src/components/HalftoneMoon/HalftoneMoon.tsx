@@ -5,12 +5,14 @@ interface HalftoneMoonProps {
   className?: string;
   size?: number;
   rotateOnScroll?: boolean;
+  palette?: 'dark' | 'warm';
 }
 
 export const HalftoneMoon: React.FC<HalftoneMoonProps> = ({
   className = '',
   size = 480,
-  rotateOnScroll = true
+  rotateOnScroll = true,
+  palette = 'dark'
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -28,7 +30,7 @@ export const HalftoneMoon: React.FC<HalftoneMoonProps> = ({
     canvas.height = size * dpr;
 
     let animId: number | null = null;
-    let isVisible = true;
+    let isVisible = false;
     const startTime = performance.now();
 
     const cols = 44;
@@ -47,13 +49,13 @@ export const HalftoneMoon: React.FC<HalftoneMoonProps> = ({
     let lastPointerY = 0;
 
     const handleScroll = () => {
-      if (!reducedMotion && rotateOnScroll) {
+      if (isVisible && !reducedMotion && rotateOnScroll) {
         scrollRotation = window.scrollY * 0.0015;
       }
     };
 
     const handlePointerMove = (e: PointerEvent) => {
-      if (e.pointerType === 'touch' || reducedMotion || !containerRef.current) return;
+      if (!isVisible || e.pointerType === 'touch' || reducedMotion || !containerRef.current) return;
       lastPointerX = e.clientX;
       lastPointerY = e.clientY;
       pointerDirty = true;
@@ -128,9 +130,18 @@ export const HalftoneMoon: React.FC<HalftoneMoonProps> = ({
           if (dotRadius > 0.2) {
             ctx.beginPath();
             ctx.arc(screenX, screenY, dotRadius, 0, Math.PI * 2);
-            // 3-tone: bright highlight / saffron-orange mid / amber base
             ctx.fillStyle =
-              intensity > 0.58 ? '#FBF1DC' : intensity > 0.28 ? '#FF8A1F' : '#EBB945';
+              palette === 'warm'
+                ? intensity > 0.58
+                  ? '#F59E0B'
+                  : intensity > 0.28
+                    ? '#B45309'
+                    : '#111114'
+                : intensity > 0.58
+                  ? '#FBF1DC'
+                  : intensity > 0.28
+                    ? '#FF8A1F'
+                    : '#EBB945';
             ctx.fill();
           }
         }
@@ -160,15 +171,13 @@ export const HalftoneMoon: React.FC<HalftoneMoonProps> = ({
       observer.observe(containerRef.current);
     }
 
-    animId = requestAnimationFrame(render);
-
     return () => {
       if (animId !== null) cancelAnimationFrame(animId);
       observer.disconnect();
       window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('pointermove', handlePointerMove);
     };
-  }, [size, rotateOnScroll]);
+  }, [size, rotateOnScroll, palette]);
 
   return (
     <div

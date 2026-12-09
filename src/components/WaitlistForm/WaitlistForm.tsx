@@ -157,8 +157,8 @@ export const WaitlistForm: React.FC<WaitlistFormProps> = ({ source = 'website' }
 
   const roleBtnBase =
     'border-[1.5px] font-sans text-[13px] font-semibold py-2 px-4 rounded-[4px] cursor-pointer transition-all duration-200 text-center';
-  const roleBtnIdle = 'bg-[rgba(251,241,220,0.15)] border-[rgba(251,241,220,0.4)] text-cream';
-  const roleBtnSelected = 'bg-cream text-black border-cream';
+  const roleBtnIdle = 'bg-[#111114]/[0.05] border-[#111114]/25 text-[#111114] hover:border-[#111114]/60';
+  const roleBtnSelected = 'bg-[#111114] text-[#F5EDDF] border-[#111114]';
 
   return (
     <div className="w-full max-w-[580px] mx-auto">
@@ -217,13 +217,13 @@ export const WaitlistForm: React.FC<WaitlistFormProps> = ({ source = 'website' }
             required
             maxLength={254}
             disabled={status === 'loading' || status === 'success'}
-            className="flex-1 bg-cream text-black border-2 border-transparent py-[18px] px-6 rounded-[4px] font-sans text-[16px] font-medium outline-none transition-[border-color,box-shadow] duration-200 focus:border-black focus:shadow-[0_0_0_4px_rgba(255,138,31,0.3)]"
+            className="flex-1 bg-white text-[#111114] placeholder:text-[#111114]/45 border-2 border-[#111114]/20 py-[18px] px-6 rounded-[4px] font-sans text-[16px] font-medium outline-none transition-[border-color,box-shadow] duration-200 focus:border-[#111114] focus:shadow-[0_0_0_4px_rgba(245,158,11,0.28)]"
             aria-label="Email address for waitlist"
           />
           <button
             type="submit"
             disabled={status === 'loading' || status === 'success'}
-            className="bg-black text-cream border-2 border-black py-[18px] px-9 max-[600px]:w-full max-[600px]:p-4 rounded-[4px] font-display text-[18px] uppercase tracking-[0.05em] cursor-pointer transition-all duration-[250ms] ease-[cubic-bezier(0.16,1,0.3,1)] whitespace-nowrap relative overflow-hidden shadow-[0_8px_24px_rgba(0,0,0,0.25)] hover:not-disabled:bg-saffron hover:not-disabled:border-saffron hover:not-disabled:text-black hover:not-disabled:-translate-y-0.5 hover:not-disabled:shadow-[0_12px_28px_rgba(0,0,0,0.35)] disabled:opacity-60 disabled:cursor-not-allowed"
+            className="bg-[#F59E0B] text-[#111114] border-2 border-[#111114] py-[18px] px-9 max-[600px]:w-full max-[600px]:p-4 rounded-[4px] font-display text-[18px] uppercase tracking-[0.05em] cursor-pointer transition-all duration-[250ms] ease-[cubic-bezier(0.16,1,0.3,1)] whitespace-nowrap relative overflow-hidden shadow-[4px_4px_0px_#111114] hover:not-disabled:bg-[#111114] hover:not-disabled:text-[#F5EDDF] hover:not-disabled:-translate-y-0.5 hover:not-disabled:shadow-[6px_6px_0px_rgba(17,17,20,0.35)] disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {status === 'loading' ? 'Joining...' : 'Join the waitlist'}
           </button>
@@ -231,7 +231,7 @@ export const WaitlistForm: React.FC<WaitlistFormProps> = ({ source = 'website' }
 
         <div aria-live="polite" aria-atomic="true">
           {status === 'loading' && (
-            <div className="mt-4 py-[14px] px-5 rounded-[12px] text-[14px] font-semibold leading-[1.5] bg-[rgba(251,241,220,0.15)] text-cream border-[1.5px] border-dashed border-[rgba(251,241,220,0.4)] flex items-center gap-2.5">
+            <div className="mt-4 py-[14px] px-5 rounded-[12px] text-[14px] font-semibold leading-[1.5] bg-[#111114]/[0.06] text-[#111114] border-[1.5px] border-dashed border-[#111114]/35 flex items-center gap-2.5">
               Adding you to the waitlist...
             </div>
           )}

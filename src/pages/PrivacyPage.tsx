@@ -1,35 +1,16 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import styles from './LegalPage.module.css';
+import Seo from '../components/Seo';
 
 export const PrivacyPage: React.FC = () => {
-  useEffect(() => {
-    document.title = 'Privacy Policy | MAXIII';
-
-    let metaDesc = document.querySelector('meta[name="description"]');
-    let created = false;
-    if (!metaDesc) {
-      metaDesc = document.createElement('meta');
-      metaDesc.setAttribute('name', 'description');
-      document.head.appendChild(metaDesc);
-      created = true;
-    }
-    const previousDesc = metaDesc.getAttribute('content');
-    metaDesc.setAttribute(
-      'content',
-      'Read the Privacy Policy for MAXIII (maxiii.app) to understand how we collect, process, protect, and handle your data.'
-    );
-
-    return () => {
-      if (created && metaDesc?.parentNode) {
-        metaDesc.parentNode.removeChild(metaDesc);
-      } else if (previousDesc && metaDesc) {
-        metaDesc.setAttribute('content', previousDesc);
-      }
-    };
-  }, []);
-
   return (
     <main className={styles.legalWrap} aria-label="Privacy Policy">
+      <Seo
+        title="Privacy Policy | Maxiii"
+        description="Maxiii privacy policy."
+        path="/privacy"
+        noindex
+      />
       <div className={styles.inner}>
         <header className={styles.legalHeader}>
           <div className={styles.legalEyebrow}>LEGAL DOCUMENTATION</div>

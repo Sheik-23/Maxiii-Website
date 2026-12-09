@@ -16,48 +16,39 @@ export const AdaptiveTargetScene: React.FC = () => {
     if (prefersReducedMotion() || !containerRef.current) return;
 
     const ctx = gsap.context(() => {
-      if (copyRef.current) {
-        gsap.fromTo(
-          copyRef.current,
-          { y: 24, opacity: 0 },
-          {
-            y: 0,
-            opacity: 0.92,
-            duration: 0.8,
-            ease: 'power3.out',
-            scrollTrigger: {
-              trigger: containerRef.current,
-              start: 'top 70%',
-              toggleActions: 'play none none none'
-            }
-          }
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: containerRef.current,
+          start: 'top 88%',
+          once: true
+        }
+      });
+
+      if (wordMovesRef.current) {
+        tl.fromTo(
+          wordMovesRef.current,
+          { x: -32, opacity: 0 },
+          { x: 0, opacity: 1, duration: 0.85, ease: 'power3.out' },
+          0.08
         );
       }
 
-      if (wordMovesRef.current) {
-        gsap.to(wordMovesRef.current, {
-          xPercent: 24,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: containerRef.current,
-            start: 'top bottom',
-            end: 'bottom top',
-            scrub: 0.2
-          }
-        });
+      if (wordsFollowerRef.current) {
+        tl.fromTo(
+          wordsFollowerRef.current,
+          { x: -24, opacity: 0 },
+          { x: 0, opacity: 1, duration: 0.85, ease: 'power3.out' },
+          0.22
+        );
       }
 
-      if (wordsFollowerRef.current) {
-        gsap.to(wordsFollowerRef.current, {
-          xPercent: 14,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: containerRef.current,
-            start: 'top bottom',
-            end: 'bottom top',
-            scrub: 0.8
-          }
-        });
+      if (copyRef.current) {
+        tl.fromTo(
+          copyRef.current,
+          { y: 18, opacity: 0 },
+          { y: 0, opacity: 0.92, duration: 0.75, ease: 'power3.out' },
+          0.28
+        );
       }
     }, containerRef);
 
@@ -69,42 +60,51 @@ export const AdaptiveTargetScene: React.FC = () => {
   return (
     <section
       ref={containerRef}
-      className="relative w-full min-h-svh bg-black text-cream overflow-hidden box-border flex items-center justify-center py-[clamp(60px,8vw,100px)] px-[clamp(24px,5vw,64px)]"
+      className="relative w-full min-h-svh bg-[#F5EDDF] text-[#111114] overflow-hidden box-border flex flex-col justify-between py-[clamp(76px,7vw,96px)] px-10 max-[900px]:pt-[84px] max-[900px]:pb-12 max-[900px]:px-6 max-[600px]:px-5"
       aria-label="Your target moves when you do."
     >
-      {/* Layer 1: Words behind the moon with "moves" drifting */}
-      <div className="absolute top-[14%] left-[4vw] w-[92vw] max-[900px]:top-[10%] z-[1] pointer-events-none select-none" data-motion="giant-type">
-        <h2 className="font-serif italic text-[clamp(3.8rem,11vw,11rem)] max-[900px]:text-[clamp(2.4rem,9.5vw,5.2rem)] leading-[0.9] tracking-[-0.03em] text-cream m-0 whitespace-nowrap" aria-label="Your target moves when you do.">
+      {/* Background Halftone Moon centered cleanly between top and bottom bands */}
+      <div
+        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[1] pointer-events-auto flex items-center justify-center w-[min(40vw,46svh,440px)] h-[min(40vw,46svh,440px)] max-[900px]:w-[min(68vw,320px)] max-[900px]:h-[min(68vw,320px)]"
+        data-motion="moon"
+      >
+        <HalftoneMoon size={520} rotateOnScroll={true} palette="warm" className="!w-full !h-full !max-w-none" />
+      </div>
+
+      {/* Top Editorial Band: Headline */}
+      <div className="relative z-[2] w-full max-w-[1360px] mx-auto pointer-events-none select-none" data-motion="giant-type">
+        <h2
+          className="font-serif italic text-[clamp(3.6rem,9.2vw,9rem)] max-[900px]:text-[clamp(2.5rem,10.5vw,4.5rem)] leading-[0.95] tracking-[-0.03em] text-[#111114] m-0"
+          aria-label="Your target moves when you do."
+        >
           <span>Your target </span>
-          <span ref={wordMovesRef} className="inline-block will-change-transform text-cream">
+          <span ref={wordMovesRef} className="inline-block will-change-transform text-[#D97706]">
             moves
           </span>
         </h2>
       </div>
 
-      {/* Layer 2: Massive Halftone Moon overlapping and rotating in scroll */}
-      <div
-        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[2] pointer-events-auto flex items-center justify-center w-[min(85vw,680px)] h-[min(85vw,680px)] max-[900px]:w-[min(76vw,460px)] max-[900px]:h-[min(76vw,460px)] max-md:w-[320px] max-md:h-[320px]"
-        data-cursor="view"
-        data-motion="moon"
-      >
-        <HalftoneMoon size={680} rotateOnScroll={true} className="!w-full !h-full !max-w-none" />
-      </div>
+      {/* Bottom Editorial Band: Supporting Copy (left) + Follower Headline (right) */}
+      <div className="relative z-[2] w-full max-w-[1360px] mx-auto grid grid-cols-[minmax(260px,420px)_1fr] max-[900px]:grid-cols-1 gap-x-8 gap-y-5 items-end pt-8">
+        <div data-motion="supporting-text" className="max-[900px]:order-2">
+          <p
+            ref={copyRef}
+            className="font-serif text-[clamp(1.06rem,1.35vw,1.25rem)] leading-[1.52] text-[#111114]/90 m-0"
+          >
+            Your daily calorie target adjusts as your weight trend changes, so the plan keeps pace with your progress.
+          </p>
+        </div>
 
-      {/* Layer 3: Words in front of the moon following with lag */}
-      <div className="absolute bottom-[15%] right-[5vw] max-[900px]:bottom-[20%] max-[900px]:right-[4vw] z-[3] pointer-events-none select-none" data-motion="giant-type">
-        <span className="font-serif italic text-[clamp(3.8rem,11vw,11rem)] max-[900px]:text-[clamp(2.4rem,9.5vw,5.2rem)] leading-[0.9] tracking-[-0.03em] text-cream block whitespace-nowrap [text-shadow:0_4px_30px_rgba(0,0,0,0.9)]">
-          <span ref={wordsFollowerRef} className="inline-block will-change-transform">
-            when you do.
+        <div
+          className="justify-self-end max-[900px]:justify-self-start max-[900px]:order-1 pointer-events-none select-none"
+          data-motion="giant-type"
+        >
+          <span className="font-serif italic text-[clamp(3.4rem,8.4vw,8.2rem)] max-[900px]:text-[clamp(2.5rem,10.5vw,4.5rem)] leading-[0.95] tracking-[-0.03em] text-[#111114] block whitespace-nowrap [text-shadow:0_2px_28px_rgba(245,237,223,0.95)]">
+            <span ref={wordsFollowerRef} className="inline-block will-change-transform">
+              when you do.
+            </span>
           </span>
-        </span>
-      </div>
-
-      {/* Layer 4: Off-centre supporting text block */}
-      <div className="absolute bottom-[clamp(30px,6vw,60px)] left-[clamp(24px,6vw,80px)] max-md:bottom-6 max-md:left-5 max-md:max-w-[290px] z-[4] max-w-[440px]" data-motion="supporting-text">
-        <p ref={copyRef} className="font-serif text-[clamp(1.1rem,1.6vw,1.4rem)] max-md:text-[1rem] leading-[1.55] max-md:leading-[1.45] text-cream opacity-[0.92] m-0">
-          Your daily calorie target adjusts as your weight trend changes, so the plan keeps pace with your progress.
-        </p>
+        </div>
       </div>
     </section>
   );

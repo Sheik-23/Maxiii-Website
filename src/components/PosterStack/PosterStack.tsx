@@ -33,6 +33,8 @@ export const getSuitableUnderlayColor = (color: string): string => {
       return '#0A1468';
     case '#000000': // Black: pure black
       return '#000000';
+    case '#F5EDDF': // Warm Cream: subtle parchment shadow frame
+      return '#E8DAC2';
     case '#FBF1DC': // Cream: dark warm tone
       return '#26221A';
     default:
@@ -58,129 +60,38 @@ export const PosterStack: React.FC<PosterStackProps> = ({ posters, className = '
     if (prefersReducedMotion() || !containerRef.current) return;
 
     const ctx = gsap.context(() => {
-      // 1. Dynamic background color updates as each poster becomes active
-      posters.forEach((poster, idx) => {
-        const currentEl = sectionRefs.current[idx];
-        if (!currentEl) return;
-
-        const isLastPoster = idx === posters.length - 1;
-        ScrollTrigger.create({
-          trigger: currentEl,
-          start: 'top 50%',
-          end: isLastPoster ? 'bottom 95%' : 'bottom 50%',
-          onEnter: () => {
-            document.documentElement.style.backgroundColor = poster.color;
-            document.body.style.backgroundColor = poster.color;
-          },
-          onEnterBack: () => {
-            document.documentElement.style.backgroundColor = poster.color;
-            document.body.style.backgroundColor = poster.color;
-          },
-          ...(isLastPoster
-            ? {
-                onLeave: () => {
-                  document.documentElement.style.backgroundColor = '#000000';
-                  document.body.style.backgroundColor = '#000000';
-                }
-              }
-            : {})
-        });
-      });
-
-      // 2. Poster stacked scroll parallax, scaling, and dimming
+      // Poster stacked scroll parallax, scaling, and dimming
       posters.forEach((_, idx) => {
-        if (idx === 0) return; // First poster is already present at scroll 0
+        if (idx === 0) return;
 
         const currentEl = sectionRefs.current[idx];
         const prevContent = contentRefs.current[idx - 1];
         const prevDimmer = dimmerRefs.current[idx - 1];
-        const prevSection = sectionRefs.current[idx - 1];
         if (!currentEl || !prevContent) return;
 
-        // Current poster slides up over previous poster across exactly 1 viewport of scroll.
-        // Previous poster stays in place, its inner content scales down to 0.96 and dims slightly.
-        const scrollTriggerConfig = {
-          trigger: currentEl,
-          start: 'top bottom',
-          end: 'top top',
-          scrub: true,
-          invalidateOnRefresh: true,
-          onEnter: () => {
-            if (prevSection) {
-              prevSection.style.visibility = 'visible';
-            }
-          },
-          onLeave: () => {
-            // Once the new poster has completely covered the outgoing section,
-            // hide the outgoing section so past layers never bleed through
-            if (prevSection) {
-              prevSection.style.visibility = 'hidden';
-            }
-          },
-          onEnterBack: () => {
-            if (prevSection) {
-              prevSection.style.visibility = 'visible';
-            }
-          },
-          onLeaveBack: () => {
-            if (prevSection) {
-              prevSection.style.visibility = 'visible';
-            }
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: currentEl,
+            start: 'top bottom',
+            end: 'top top',
+            scrub: true,
+            invalidateOnRefresh: true
           }
-        };
+        });
 
-        // 1. Previous poster inner content scales down to 0.96
-        gsap.fromTo(
+        tl.fromTo(
           prevContent,
           { scale: 1 },
-          {
-            scale: 0.96,
-            ease: 'none',
-            scrollTrigger: scrollTriggerConfig
-          }
+          { scale: 0.965, ease: 'none', force3D: true },
+          0
         );
 
-        // 2. Dimmer overlay fades in to 0.2
         if (prevDimmer) {
-          gsap.fromTo(
+          tl.fromTo(
             prevDimmer,
             { opacity: 0 },
-            {
-              opacity: 0.2,
-              ease: 'none',
-              scrollTrigger: scrollTriggerConfig
-            }
-          );
-        }
-
-        // 3. Element Hand-off on outgoing poster: layers move at different speeds
-        // Giant type slowest
-        const prevGiantType = prevContent.querySelector('[data-motion="giant-type"]');
-        if (prevGiantType) {
-          gsap.fromTo(
-            prevGiantType,
-            { yPercent: 0 },
-            { yPercent: -10, ease: 'none', scrollTrigger: scrollTriggerConfig }
-          );
-        }
-
-        // Supporting text fastest
-        const prevText = prevContent.querySelector('[data-motion="supporting-text"]');
-        if (prevText) {
-          gsap.fromTo(
-            prevText,
-            { yPercent: 0, opacity: 1 },
-            { yPercent: -22, opacity: 0.7, ease: 'none', scrollTrigger: scrollTriggerConfig }
-          );
-        }
-
-        // Phone mockup moves at medium pace
-        const prevPhone = prevContent.querySelector('[data-motion="phone"]');
-        if (prevPhone) {
-          gsap.fromTo(
-            prevPhone,
-            { yPercent: 0 },
-            { yPercent: -15, ease: 'none', scrollTrigger: scrollTriggerConfig }
+            { opacity: 0.1, ease: 'none' },
+            0
           );
         }
       });
@@ -188,9 +99,6 @@ export const PosterStack: React.FC<PosterStackProps> = ({ posters, className = '
 
     return () => {
       ctx.revert();
-      sectionRefs.current.forEach((el) => {
-        if (el) el.style.visibility = '';
-      });
     };
   }, [posters]);
 
@@ -203,7 +111,9 @@ export const PosterStack: React.FC<PosterStackProps> = ({ posters, className = '
           ref={(el) => {
             sectionRefs.current[idx] = el;
           }}
-          className="sticky top-0 w-full min-h-svh overflow-hidden will-change-[transform,clip-path,opacity] box-border max-[900px]:relative max-[900px]:top-auto motion-reduce:relative motion-reduce:top-auto motion-reduce:[clip-path:none] motion-reduce:!transform-none motion-reduce:!opacity-100"
+          className={`sticky top-0 w-full min-h-svh overflow-hidden box-border max-[900px]:relative max-[900px]:top-auto motion-reduce:relative motion-reduce:top-auto motion-reduce:[clip-path:none] motion-reduce:!transform-none motion-reduce:!opacity-100 ${
+            idx > 0 && poster.color.toUpperCase() === '#F5EDDF' ? 'border-t border-[#111114]/12' : ''
+          }`}
           style={{
             zIndex: idx + 1,
             backgroundColor: getSuitableUnderlayColor(poster.color)
@@ -213,7 +123,7 @@ export const PosterStack: React.FC<PosterStackProps> = ({ posters, className = '
             ref={(el) => {
               contentRefs.current[idx] = el;
             }}
-            className="relative w-full min-h-svh overflow-hidden will-change-transform origin-center box-border motion-reduce:!transform-none"
+            className="relative w-full min-h-svh overflow-hidden origin-center box-border motion-reduce:!transform-none"
             style={{
               backgroundColor: poster.color
             }}

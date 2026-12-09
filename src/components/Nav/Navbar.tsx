@@ -10,47 +10,34 @@ export const Navbar: React.FC = () => {
   const [isDarkTheme, setIsDarkTheme] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const lastScrollY = useRef(0);
+  const isHiddenRef = useRef(false);
   const toggleBtnRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();
 
   useEffect(() => {
-    let rafId: number | null = null;
+    const norm = location.pathname.replace(/\/+$/, '') || '/';
+    const isHomeTheme = norm === '/' || norm === '/training' || norm === '/scanner' || norm === '/join';
+    setIsDarkTheme(isHomeTheme);
 
+    let rafId: number | null = null;
     lastScrollY.current = window.scrollY;
+    isHiddenRef.current = false;
     setIsHidden(false);
 
     const updateNavbarState = () => {
       rafId = null;
       const currentY = window.scrollY;
+      const shouldHide = currentY > 120 && currentY > lastScrollY.current + 5;
+      const shouldShow = currentY < lastScrollY.current - 5 || currentY <= 80;
 
-      // 1. Hide on scroll down, return on scroll up
-      if (currentY > 120 && currentY > lastScrollY.current + 5) {
+      if (shouldHide && !isHiddenRef.current) {
+        isHiddenRef.current = true;
         setIsHidden(true);
-      } else if (currentY < lastScrollY.current - 5 || currentY <= 80) {
+      } else if (shouldShow && isHiddenRef.current) {
+        isHiddenRef.current = false;
         setIsHidden(false);
       }
       lastScrollY.current = currentY;
-
-      // 2. Adapt navbar color to the poster behind it
-      if (typeof document !== 'undefined') {
-        const midX = window.innerWidth / 2;
-        const el = document.elementFromPoint(midX, 40);
-        const inFooter = el?.closest('footer');
-        const section = el?.closest('section[id]');
-        if (inFooter) {
-          setIsDarkTheme(false);
-        } else if (section) {
-          const id = section.id;
-          // Features (mustard) on Home requires dark navbar
-          if (id === 'features') {
-            setIsDarkTheme(true);
-          } else {
-            setIsDarkTheme(false);
-          }
-        } else {
-          setIsDarkTheme(false);
-        }
-      }
     };
 
     const handleScroll = () => {
@@ -60,7 +47,6 @@ export const Navbar: React.FC = () => {
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
-    updateNavbarState();
     return () => {
       window.removeEventListener('scroll', handleScroll);
       if (rafId !== null) cancelAnimationFrame(rafId);
@@ -76,7 +62,7 @@ export const Navbar: React.FC = () => {
       <header
         className={`fixed top-0 left-0 w-full z-[1000] flex items-center justify-between pt-[calc(20px+env(safe-area-inset-top))] px-10 pb-5 max-[860px]:pt-[calc(16px+env(safe-area-inset-top))] max-[860px]:px-5 max-[860px]:pb-4 transition-[transform,color] duration-[400ms] ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-none ${
           isHidden ? '-translate-y-[110%]' : ''
-        } ${isDarkTheme ? '!text-black' : 'text-cream'}`}
+        } ${isDarkTheme ? 'text-[#111114]' : 'text-cream'}`}
         role="banner"
       >
         <TransitionLink
@@ -90,9 +76,7 @@ export const Navbar: React.FC = () => {
             <img
               src={maxiiiPng}
               alt="MAXIII"
-              className={`h-[var(--logo-height,32px)] w-auto block object-contain transition-[filter,opacity] duration-[400ms] group-hover:opacity-85 ${
-                isDarkTheme ? 'brightness-0' : ''
-              }`}
+              className="h-[var(--logo-height,32px)] w-auto block object-contain transition-opacity duration-[300ms] group-hover:opacity-80"
               width={109}
               height={32}
               decoding="async"
@@ -105,7 +89,7 @@ export const Navbar: React.FC = () => {
             <li>
               <TransitionLink
                 to="/features"
-                className="font-sans text-[14px] font-semibold tracking-[0.05em] uppercase no-underline text-inherit opacity-[0.88] relative py-1.5 transition-[opacity,color] duration-[250ms] hover:opacity-100 focus-visible:outline-2 focus-visible:outline-current focus-visible:outline-offset-4 after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-full after:h-[2px] after:bg-saffron after:scale-x-0 after:origin-right after:transition-transform after:duration-[400ms] after:ease-[cubic-bezier(0.16,1,0.3,1)] hover:after:scale-x-100 hover:after:origin-left"
+                className="font-sans text-[14px] font-semibold tracking-[0.05em] uppercase no-underline text-inherit opacity-[0.88] relative py-1.5 transition-[opacity,color] duration-[250ms] hover:opacity-100 focus-visible:outline-2 focus-visible:outline-current focus-visible:outline-offset-4 after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-full after:h-[2px] after:bg-[#F59E0B] after:scale-x-0 after:origin-right after:transition-transform after:duration-[400ms] after:ease-[cubic-bezier(0.16,1,0.3,1)] hover:after:scale-x-100 hover:after:origin-left"
                 data-cursor="link"
               >
                 Features
@@ -117,7 +101,7 @@ export const Navbar: React.FC = () => {
         <div className="pointer-events-auto flex items-center gap-4 max-[900px]:hidden">
           <TransitionLink
             to="/#join"
-            className="inline-flex items-center justify-center py-[10px] px-[22px] rounded-[4px] border-[1.5px] border-current bg-transparent text-inherit font-sans text-[13px] font-bold tracking-[0.06em] uppercase no-underline cursor-pointer transition-[background-color,color,border-color,transform] duration-[250ms] hover:bg-saffron hover:border-saffron hover:!text-black active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-current focus-visible:outline-offset-4"
+            className="inline-flex items-center justify-center py-[10px] px-[22px] rounded-[4px] border-[1.5px] border-current bg-transparent text-inherit font-sans text-[13px] font-bold tracking-[0.06em] uppercase no-underline cursor-pointer transition-[background-color,color,border-color,transform] duration-[250ms] hover:bg-[#F59E0B] hover:border-[#F59E0B] hover:!text-[#111114] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-current focus-visible:outline-offset-4"
             data-cursor="link"
           >
             Join the waitlist

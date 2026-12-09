@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import { HeroScene } from '../scenes/HeroScene/HeroScene';
 import { MacrosScene } from '../scenes/MacrosScene/MacrosScene';
@@ -8,10 +8,10 @@ import { AdaptiveTargetScene } from '../scenes/AdaptiveTargetScene/AdaptiveTarge
 import { TrainingFloorScene } from '../scenes/TrainingFloorScene/TrainingFloorScene';
 import { BarcodeScannerScene } from '../scenes/BarcodeScannerScene/BarcodeScannerScene';
 import { JoinScene } from '../scenes/JoinScene/JoinScene';
-import { MarqueeRibbon } from '../components/Marquee/MarqueeRibbon';
 import { PosterStack, type PosterItem } from '../components/PosterStack/PosterStack';
 import { POSTER_COLORS } from '../config/tokens';
 import { getLenis } from '../hooks/useLenis';
+import Seo from '../components/Seo';
 
 export const HomePage: React.FC = () => {
   const location = useLocation();
@@ -46,56 +46,59 @@ export const HomePage: React.FC = () => {
     }
   }, [location.pathname, location.hash]);
 
-  const posters: PosterItem[] = [
-    {
-      id: 'hero',
-      component: (
-        <>
-          <HeroScene />
-          <MarqueeRibbon backgroundColor={POSTER_COLORS.mustard} textColor={POSTER_COLORS.black} />
-        </>
-      ),
-      color: POSTER_COLORS.cobalt
-    },
-    {
-      id: 'features',
-      component: <MacrosScene />,
-      color: POSTER_COLORS.mustard
-    },
-    {
-      id: 'adaptive-tdee',
-      component: <AdaptiveTdeeScene />,
-      color: POSTER_COLORS.black
-    },
-    {
-      id: 'home-food',
-      component: <HomeFoodScene />,
-      color: POSTER_COLORS.deepRed
-    },
-    {
-      id: 'adaptive',
-      component: <AdaptiveTargetScene />,
-      color: POSTER_COLORS.black
-    },
-    {
-      id: 'training',
-      component: <TrainingFloorScene />,
-      color: POSTER_COLORS.cobalt
-    },
-    {
-      id: 'scanner',
-      component: <BarcodeScannerScene />,
-      color: POSTER_COLORS.burntOrange
-    },
-    {
-      id: 'join',
-      component: <JoinScene />,
-      color: POSTER_COLORS.deepRed
-    }
-  ];
+  const posters: PosterItem[] = useMemo(
+    () => [
+      {
+        id: 'hero',
+        component: <HeroScene />,
+        color: POSTER_COLORS.warmCream
+      },
+      {
+        id: 'features',
+        component: <MacrosScene />,
+        color: POSTER_COLORS.warmCream
+      },
+      {
+        id: 'adaptive-tdee',
+        component: <AdaptiveTdeeScene />,
+        color: POSTER_COLORS.warmCream
+      },
+      {
+        id: 'home-food',
+        component: <HomeFoodScene />,
+        color: POSTER_COLORS.warmCream
+      },
+      {
+        id: 'adaptive',
+        component: <AdaptiveTargetScene />,
+        color: POSTER_COLORS.warmCream
+      },
+      {
+        id: 'training',
+        component: <TrainingFloorScene />,
+        color: POSTER_COLORS.warmCream
+      },
+      {
+        id: 'scanner',
+        component: <BarcodeScannerScene />,
+        color: POSTER_COLORS.warmCream
+      },
+      {
+        id: 'join',
+        component: <JoinScene />,
+        color: POSTER_COLORS.warmCream
+      }
+    ],
+    []
+  );
 
   return (
     <main>
+      <Seo
+        title="Maxiii: Calorie & Macro Tracker for Serious Lifters"
+        description="Count what you actually eat. Maxiii tracks calories and macros accurately, even in home-cooked meals, with adaptive daily targets. Join the waitlist."
+        path="/"
+      />
       <PosterStack posters={posters} />
     </main>
   );

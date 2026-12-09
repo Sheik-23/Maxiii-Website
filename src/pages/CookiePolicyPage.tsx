@@ -1,35 +1,16 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import styles from './CookiePolicyPage.module.css';
+import Seo from '../components/Seo';
 
 export const CookiePolicyPage: React.FC = () => {
-  useEffect(() => {
-    document.title = 'Cookie Policy | MAXIII';
-
-    let metaDesc = document.querySelector('meta[name="description"]');
-    let created = false;
-    if (!metaDesc) {
-      metaDesc = document.createElement('meta');
-      metaDesc.setAttribute('name', 'description');
-      document.head.appendChild(metaDesc);
-      created = true;
-    }
-    const previousDesc = metaDesc.getAttribute('content');
-    metaDesc.setAttribute(
-      'content',
-      'Read the Cookie Policy for MAXIII (maxiii.app) to understand how we use cookies, local storage, and your choices regarding data.'
-    );
-
-    return () => {
-      if (created && metaDesc?.parentNode) {
-        metaDesc.parentNode.removeChild(metaDesc);
-      } else if (previousDesc && metaDesc) {
-        metaDesc.setAttribute('content', previousDesc);
-      }
-    };
-  }, []);
-
   return (
     <main className={styles.cookieWrap} aria-label="Cookie Policy">
+      <Seo
+        title="Cookie Policy | Maxiii"
+        description="Maxiii cookie policy."
+        path="/cookie-policy"
+        noindex
+      />
       <div className={styles.inner}>
         <header className={styles.headerBlock}>
           <div className={styles.eyebrow}>LEGAL DOCUMENTATION</div>

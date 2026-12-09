@@ -5,9 +5,10 @@ export const CustomCursor: React.FC = () => {
   const ringRef = useRef<HTMLDivElement>(null);
   const dotRef = useRef<HTMLDivElement>(null);
   const mouseRef = useRef({ x: -100, y: -100, targetX: -100, targetY: -100, dotX: -100, dotY: -100 });
-  const modeRef = useRef<'default' | 'link' | 'view'>('default');
+  const modeRef = useRef<'default' | 'link' | 'view' | 'text'>('default');
   const visibleRef = useRef(false);
   const pressedRef = useRef(false);
+  const prevStateRef = useRef({ mode: 'default', visible: false, pressed: false });
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -38,12 +39,27 @@ export const CustomCursor: React.FC = () => {
       const dot = dotRef.current;
       if (!ring || !dot) return;
 
+      const prev = prevStateRef.current;
+      if (
+        prev.mode === modeRef.current &&
+        prev.visible === visibleRef.current &&
+        prev.pressed === pressedRef.current
+      ) {
+        return;
+      }
+
+      prev.mode = modeRef.current;
+      prev.visible = visibleRef.current;
+      prev.pressed = pressedRef.current;
+
+      const vis = visibleRef.current ? 'true' : 'false';
+      const prs = pressedRef.current ? 'true' : 'false';
       ring.dataset.mode = modeRef.current;
-      ring.dataset.visible = visibleRef.current ? 'true' : 'false';
-      ring.dataset.pressed = pressedRef.current ? 'true' : 'false';
+      ring.dataset.visible = vis;
+      ring.dataset.pressed = prs;
       dot.dataset.mode = modeRef.current;
-      dot.dataset.visible = visibleRef.current ? 'true' : 'false';
-      dot.dataset.pressed = pressedRef.current ? 'true' : 'false';
+      dot.dataset.visible = vis;
+      dot.dataset.pressed = prs;
     };
 
     const handleMouseMove = (e: MouseEvent) => {
@@ -51,16 +67,21 @@ export const CustomCursor: React.FC = () => {
       mouseRef.current.targetY = e.clientY;
       visibleRef.current = true;
 
-      const target = e.target as HTMLElement | null;
+      const rawTarget = e.target as Node | null;
+      const target = rawTarget instanceof Element ? rawTarget : rawTarget?.parentElement ?? null;
       if (target) {
         const cursorAttrEl = target.closest('[data-cursor]') as HTMLElement | null;
         const cursorType = cursorAttrEl?.getAttribute('data-cursor');
-        if (cursorType === 'view') {
+        if (
+          target.closest('textarea, input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"])')
+        ) {
+          modeRef.current = 'text';
+        } else if (cursorType === 'view') {
           modeRef.current = 'view';
         } else if (
           cursorType === 'link' ||
           cursorType === 'pointer' ||
-          target.closest('a, button, input, select, textarea, [role="button"], [tabindex="0"]')
+          target.closest('a, button, select, [role="button"], [role="radio"], [tabindex="0"]')
         ) {
           modeRef.current = 'link';
         } else {
@@ -147,7 +168,7 @@ export const CustomCursor: React.FC = () => {
     <>
       <div
         ref={ringRef}
-        className="fixed top-0 left-0 w-6 h-6 border-[1.5px] border-[rgba(251,241,220,0.75)] rounded-full pointer-events-none z-[999999] mix-blend-difference opacity-0 transition-[width,height,border-color,background-color,opacity,border-width] duration-[320ms] ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform data-[visible=true]:opacity-100 data-[mode=link]:w-11 data-[mode=link]:h-11 data-[mode=link]:border-saffron data-[mode=link]:bg-[rgba(255,138,31,0.14)] data-[mode=link]:mix-blend-normal data-[mode=view]:w-14 data-[mode=view]:h-14 data-[mode=view]:border-cream data-[mode=view]:bg-[rgba(251,241,220,0.08)] data-[pressed=true]:!w-[18px] data-[pressed=true]:!h-[18px] data-[pressed=true]:border-2"
+        className="fixed top-0 left-0 w-6 h-6 border-[1.5px] border-[#111114]/70 shadow-[0_0_0_1px_rgba(251,241,220,0.65)] rounded-full pointer-events-none z-[999999] opacity-0 transition-[width,height,border-color,background-color,opacity,box-shadow] duration-[220ms] ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform data-[visible=true]:opacity-100 data-[mode=text]:!opacity-0 data-[mode=link]:w-11 data-[mode=link]:h-11 data-[mode=link]:border-saffron data-[mode=link]:bg-[rgba(255,138,31,0.14)] data-[mode=link]:shadow-none data-[mode=view]:w-14 data-[mode=view]:h-14 data-[mode=view]:border-[#D97706]/85 data-[mode=view]:bg-[rgba(217,119,6,0.08)] data-[mode=view]:shadow-[0_0_0_1px_rgba(251,241,220,0.6)] data-[pressed=true]:!w-[18px] data-[pressed=true]:!h-[18px]"
         data-mode="default"
         data-visible="false"
         data-pressed="false"
@@ -155,7 +176,7 @@ export const CustomCursor: React.FC = () => {
       />
       <div
         ref={dotRef}
-        className="fixed top-0 left-0 w-[5px] h-[5px] rounded-full bg-saffron pointer-events-none z-[999999] opacity-0 transition-[width,height,opacity,background-color] duration-200 will-change-transform data-[visible=true]:opacity-100 data-[mode=link]:w-1.5 data-[mode=link]:h-1.5 data-[mode=view]:w-2 data-[mode=view]:h-2 data-[mode=view]:bg-cream data-[pressed=true]:!w-[10px] data-[pressed=true]:!h-[10px]"
+        className="fixed top-0 left-0 w-[5px] h-[5px] rounded-full bg-saffron shadow-[0_0_0_1px_rgba(17,17,20,0.35)] pointer-events-none z-[999999] opacity-0 transition-[width,height,opacity,background-color] duration-200 will-change-transform data-[visible=true]:opacity-100 data-[mode=text]:!opacity-0 data-[mode=link]:w-1.5 data-[mode=link]:h-1.5 data-[mode=view]:w-2 data-[mode=view]:h-2 data-[mode=view]:bg-[#D97706] data-[pressed=true]:!w-[10px] data-[pressed=true]:!h-[10px]"
         data-mode="default"
         data-visible="false"
         data-pressed="false"

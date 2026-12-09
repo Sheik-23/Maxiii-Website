@@ -4,7 +4,8 @@ export const POSTER_COLORS = {
   deepRed: '#7C0F0F',
   burntOrange: '#E4501A',
   black: '#000000',
-  cream: '#FBF1DC'
+  cream: '#FBF1DC',
+  warmCream: '#F5EDDF'
 } as const;
 
 export type PosterColorKey = keyof typeof POSTER_COLORS;
@@ -13,6 +14,8 @@ export const TOKENS = {
   colors: {
     ...POSTER_COLORS,
     saffron: '#FF8A1F', // Brand accent, matches app
+    amber: '#F59E0B',
+    ink: '#111114',
     white: '#FFFFFF',
     darkUi: '#0B0B0E',
     darkSurface: '#141418',

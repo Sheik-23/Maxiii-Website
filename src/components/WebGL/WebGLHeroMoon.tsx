@@ -17,6 +17,8 @@ const FS_SOURCE = `
   uniform vec2 u_mouse;
   uniform float u_time;
   uniform float u_buildProgress;
+  uniform float u_hover;
+  uniform float u_pulse;
 
   float rand(vec2 co) {
     return fract(sin(dot(co.xy, vec2(12.9898, 78.233))) * 43758.5453);
@@ -27,44 +29,62 @@ const FS_SOURCE = `
     vec2 mouse = (u_mouse - 0.5 * u_resolution.xy) / min(u_resolution.x, u_resolution.y);
 
     float distMouse = length(st - mouse);
-    vec2 displacedSt = st + normalize(st - mouse + 0.001) * exp(-distMouse * 4.0) * 0.02;
+    float rippleWave = sin(distMouse * 28.0 - u_pulse * 12.0) * exp(-distMouse * 4.5) * max(0.0, 1.0 - u_pulse) * 0.022;
+    float repelStrength = 0.032 + 0.036 * u_hover;
+    vec2 displacedSt = st + normalize(st - mouse + 0.001) * (exp(-distMouse * 3.8) * repelStrength + rippleWave);
 
     float r = length(displacedSt);
     float radius = 0.44;
 
-    float breathe = sin(u_time * 4.48) * 0.04;
+    float breathe = sin(u_time * 3.2) * 0.025;
 
     if (r > radius) {
-      float glow = exp(-(r - radius) * 16.0) * (0.16 + breathe);
-      vec3 glowCol = vec3(1.0, 0.54, 0.12) * glow;
-      float alpha = glow * clamp(u_buildProgress * 2.0, 0.0, 1.0);
-      gl_FragColor = vec4(glowCol, alpha);
+      float glow = exp(-(r - radius) * 20.0) * (0.07 + 0.08 * u_hover);
+      vec3 glowCol = vec3(0.96, 0.62, 0.04);
+      float alpha = clamp(glow * clamp(u_buildProgress * 2.0, 0.0, 1.0), 0.0, 1.0);
+      gl_FragColor = vec4(glowCol * alpha, alpha);
       return;
     }
 
     float z = sqrt(max(0.0, radius * radius - r * r));
     vec3 N = normalize(vec3(displacedSt.x, displacedSt.y, z));
-    vec3 L = normalize(vec3(mouse.x * 1.8 - 0.3, -mouse.y * 1.8 + 0.5, 0.85));
+
+    // Dynamic spotlight mixes subtle idle drift with active cursor tracking
+    float idleX = sin(u_time * 0.65) * 0.18;
+    float idleY = cos(u_time * 0.5) * 0.14 + 0.22;
+    float lightX = mix(idleX - 0.25, mouse.x * 1.9, 0.35 + 0.65 * u_hover);
+    float lightY = mix(idleY, mouse.y * 1.9 + 0.2, 0.35 + 0.65 * u_hover);
+    vec3 L = normalize(vec3(lightX, lightY, 0.78));
     float diff = max(0.0, dot(N, L));
 
-    vec2 screenGrid = gl_FragCoord.xy / 9.0;
+    vec2 screenGrid = gl_FragCoord.xy / 9.5;
     vec2 cell = fract(screenGrid) - 0.5;
     float cellDist = length(cell);
 
     float normDist = r / radius;
     float radialGrowth = clamp((u_buildProgress * 1.25 - normDist * 0.95) * 3.5, 0.0, 1.0);
 
-    float dotRadius = clamp(diff * 0.55 * radialGrowth * (1.0 + breathe * 0.6), 0.0, 0.48);
+    // Subtle baseline dots across full sphere + prominent illuminated dots + interactive cursor swell
+    float nearBoost = exp(-distMouse * 4.2) * (0.14 + 0.16 * u_hover);
+    float baseShape = 0.12 + 0.38 * diff;
+    float dotRadius = clamp((baseShape + nearBoost) * radialGrowth * (1.0 + breathe * 0.9), 0.0, 0.45);
     float dotVal = smoothstep(dotRadius + 0.06, dotRadius - 0.06, cellDist);
 
-    vec3 lightCol = vec3(0.98, 0.94, 0.86);
-    vec3 shadowCol = vec3(0.08, 0.15, 0.82);
-    vec3 finalColor = mix(shadowCol, lightCol, dotVal * diff * radialGrowth);
+    // Airy editorial print palette: transparent between dots (#F5EDDF shows cleanly), warm espresso -> caramel -> saffron dots
+    vec3 shadowEspresso = vec3(0.16, 0.12, 0.10);
+    vec3 midCaramel = vec3(0.71, 0.33, 0.04);
+    vec3 brightAmber = vec3(0.96, 0.62, 0.04);
+    vec3 dotColor = mix(shadowEspresso, midCaramel, smoothstep(0.12, 0.52, diff));
+    dotColor = mix(dotColor, brightAmber, smoothstep(0.55, 0.95, diff));
 
-    float grain = (rand(gl_FragCoord.xy + u_time * 0.05) - 0.5) * 0.05;
-    finalColor += grain;
+    float edgeAA = smoothstep(radius, radius - 0.008, r);
+    float dotAlpha = dotVal * (0.42 + 0.50 * diff + 0.15 * u_hover) * radialGrowth * edgeAA;
+    dotAlpha = clamp(dotAlpha, 0.0, 0.92);
 
-    gl_FragColor = vec4(finalColor, radialGrowth);
+    float grain = (rand(gl_FragCoord.xy + u_time * 0.05) - 0.5) * 0.02;
+    vec3 finalColor = clamp(dotColor + grain, 0.0, 1.0);
+
+    gl_FragColor = vec4(finalColor * dotAlpha, dotAlpha);
   }
 `;
 
@@ -148,11 +168,16 @@ export const WebGLHeroMoon: React.FC = () => {
     const uMouse = gl.getUniformLocation(program, 'u_mouse');
     const uTime = gl.getUniformLocation(program, 'u_time');
     const uBuild = gl.getUniformLocation(program, 'u_buildProgress');
+    const uHover = gl.getUniformLocation(program, 'u_hover');
+    const uPulse = gl.getUniformLocation(program, 'u_pulse');
 
     let animId: number;
     let isVisible = true;
     const startTime = performance.now();
     const smoothMouse = { x: 300, y: 300 };
+    let targetHover = 0;
+    let smoothHover = 0;
+    let pulseStart = -10;
 
     const isCoarsePointer = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
     const dpr = Math.min(window.devicePixelRatio || 1, isCoarsePointer ? 1.5 : 2);
@@ -174,15 +199,30 @@ export const WebGLHeroMoon: React.FC = () => {
     mouseRef.current = { x: smoothMouse.x, y: smoothMouse.y };
     window.addEventListener('resize', handleResize);
 
-    const handlePointerMove = (e: PointerEvent) => {
-      if (e.pointerType === 'touch') return;
+    const updatePointer = (clientX: number, clientY: number) => {
       const rect = canvas.getBoundingClientRect();
-      const x = (e.clientX - rect.left) * dpr;
-      const y = (rect.bottom - e.clientY) * dpr;
+      const x = (clientX - rect.left) * dpr;
+      const y = (rect.bottom - clientY) * dpr;
       mouseRef.current = { x, y };
+      targetHover = 1;
+    };
+
+    const handlePointerMove = (e: PointerEvent) => {
+      updatePointer(e.clientX, e.clientY);
+    };
+
+    const handlePointerDown = (e: PointerEvent) => {
+      updatePointer(e.clientX, e.clientY);
+      pulseStart = (performance.now() - startTime) * 0.001;
+    };
+
+    const handleMouseLeave = () => {
+      targetHover = 0;
     };
 
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    window.addEventListener('pointerdown', handlePointerDown, { passive: true });
+    document.addEventListener('mouseleave', handleMouseLeave, { passive: true });
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -204,17 +244,21 @@ export const WebGLHeroMoon: React.FC = () => {
     const render = (time: number) => {
       if (!isVisible) return;
 
-      smoothMouse.x += (mouseRef.current.x - smoothMouse.x) * 0.08;
-      smoothMouse.y += (mouseRef.current.y - smoothMouse.y) * 0.08;
+      smoothMouse.x += (mouseRef.current.x - smoothMouse.x) * 0.1;
+      smoothMouse.y += (mouseRef.current.y - smoothMouse.y) * 0.1;
+      smoothHover += (targetHover - smoothHover) * 0.08;
 
       const elapsed = (time - startTime) * 0.001;
       const progress = Math.min(1.0, elapsed / 1.4);
       const easeOut = 1 - Math.pow(1 - progress, 3);
+      const pulseAge = Math.min(1.0, Math.max(0.0, elapsed - pulseStart));
 
       gl.uniform2f(uRes, canvas.width, canvas.height);
       gl.uniform2f(uMouse, smoothMouse.x, smoothMouse.y);
       gl.uniform1f(uTime, elapsed);
       gl.uniform1f(uBuild, easeOut);
+      gl.uniform1f(uHover, smoothHover);
+      gl.uniform1f(uPulse, pulseAge);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
 
       animId = requestAnimationFrame(render);
@@ -227,6 +271,8 @@ export const WebGLHeroMoon: React.FC = () => {
       observer.disconnect();
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('mouseleave', handleMouseLeave);
       gl.deleteProgram(program);
       gl.deleteShader(vs);
       gl.deleteShader(fs);
@@ -243,17 +289,17 @@ export const WebGLHeroMoon: React.FC = () => {
       {webglSupported ? (
         <canvas
           ref={canvasRef}
-          className="w-full h-full max-w-[540px] max-h-[540px] aspect-square block pointer-events-auto rounded-full"
+          className="w-full h-full max-w-[540px] max-h-[540px] aspect-square block pointer-events-auto rounded-full touch-pan-y cursor-pointer"
         />
       ) : (
         <div
-          className="w-full max-w-[480px] aspect-square rounded-full shadow-[0_0_60px_rgba(255,138,31,0.25)] flex items-center justify-center border-2 border-dashed border-[rgba(251,241,220,0.3)]"
+          className="w-full max-w-[480px] aspect-square rounded-full shadow-[0_0_60px_rgba(245,158,11,0.22)] flex items-center justify-center border-2 border-dashed border-[#111114]/20"
           style={{
             background:
-              'radial-gradient(circle at 35% 35%, var(--color-cream) 0%, rgba(251, 241, 220, 0.4) 50%, rgba(20, 40, 208, 0.8) 85%, transparent 100%)'
+              'radial-gradient(circle at 35% 35%, rgba(245, 158, 11, 0.35) 0%, rgba(245, 158, 11, 0.12) 55%, transparent 100%)'
           }}
         >
-          <span className="font-sans text-[11px] font-bold tracking-[0.12em] uppercase text-saffron bg-black/50 py-1.5 px-3.5 rounded-[16px] backdrop-blur-[8px]">
+          <span className="font-sans text-[11px] font-bold tracking-[0.12em] uppercase text-[#111114] bg-[#F5EDDF]/90 py-1.5 px-3.5 rounded-[16px]">
             ILLUSTRATION
           </span>
         </div>

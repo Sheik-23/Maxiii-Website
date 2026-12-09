@@ -1,35 +1,16 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import styles from './LegalPage.module.css';
+import Seo from '../components/Seo';
 
 export const TermsPage: React.FC = () => {
-  useEffect(() => {
-    document.title = 'Terms and Conditions | MAXIII';
-
-    let metaDesc = document.querySelector('meta[name="description"]');
-    let created = false;
-    if (!metaDesc) {
-      metaDesc = document.createElement('meta');
-      metaDesc.setAttribute('name', 'description');
-      document.head.appendChild(metaDesc);
-      created = true;
-    }
-    const previousDesc = metaDesc.getAttribute('content');
-    metaDesc.setAttribute(
-      'content',
-      'Read the Terms and Conditions for MAXIII (maxiii.app) governing your access to and use of our services.'
-    );
-
-    return () => {
-      if (created && metaDesc?.parentNode) {
-        metaDesc.parentNode.removeChild(metaDesc);
-      } else if (previousDesc && metaDesc) {
-        metaDesc.setAttribute('content', previousDesc);
-      }
-    };
-  }, []);
-
   return (
     <main className={styles.legalWrap} aria-label="Terms and Conditions">
+      <Seo
+        title="Terms | Maxiii"
+        description="Maxiii terms of use."
+        path="/terms"
+        noindex
+      />
       <div className={styles.inner}>
         <header className={styles.legalHeader}>
           <div className={styles.legalEyebrow}>LEGAL DOCUMENTATION</div>

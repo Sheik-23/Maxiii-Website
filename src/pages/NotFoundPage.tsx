@@ -1,5 +1,6 @@
 import React from 'react';
 import { MagneticButton } from '../components/Button/MagneticButton';
+import Seo from '../components/Seo';
 
 export const NotFoundPage: React.FC = () => {
   return (
@@ -7,6 +8,12 @@ export const NotFoundPage: React.FC = () => {
       className="min-h-svh bg-deep-red text-cream flex flex-col justify-between pt-[calc(90px+env(safe-area-inset-top))] px-10 pb-[calc(48px+env(safe-area-inset-bottom))] box-border overflow-hidden relative"
       aria-label="Page Not Found"
     >
+      <Seo
+        title="Page Not Found | Maxiii"
+        description="Page not found on Maxiii."
+        path="/404"
+        noindex
+      />
       <div className="relative my-auto flex flex-col items-center justify-center text-center z-[5]">
         <div className="font-display text-[clamp(6rem,24vw,22rem)] leading-[0.82] tracking-[-0.04em] uppercase [-webkit-text-stroke:3px_#FBF1DC] text-transparent select-none">
           404

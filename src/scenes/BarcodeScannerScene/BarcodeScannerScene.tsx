@@ -5,97 +5,82 @@ import { prefersReducedMotion } from '../../motion/tokens';
 
 gsap.registerPlugin(ScrollTrigger);
 
+const BARCODE_BARS = [
+  { x: 0, w: 8 },
+  { x: 14, w: 4 },
+  { x: 24, w: 12 },
+  { x: 42, w: 6 },
+  { x: 54, w: 16 },
+  { x: 76, w: 8 },
+  { x: 90, w: 4 },
+  { x: 100, w: 14 },
+  { x: 120, w: 8 },
+  { x: 134, w: 18 },
+  { x: 158, w: 4 },
+  { x: 168, w: 12 },
+  { x: 186, w: 8 },
+  { x: 200, w: 4 },
+  { x: 210, w: 16 },
+  { x: 232, w: 8 },
+  { x: 246, w: 14 },
+  { x: 266, w: 4 },
+  { x: 276, w: 18 },
+  { x: 300, w: 8 },
+  { x: 314, w: 6 }
+] as const;
+
 export const BarcodeScannerScene: React.FC = () => {
   const containerRef = useRef<HTMLElement>(null);
-  const laserRef = useRef<HTMLSpanElement>(null);
+  const headlineRef = useRef<HTMLHeadingElement>(null);
+  const laserRef = useRef<HTMLDivElement>(null);
   const copyRef = useRef<HTMLParagraphElement>(null);
 
-  const titleLetters = [
-    { char: 'S', key: 's' },
-    { char: 'c', key: 'c' },
-    { char: 'a', key: 'a' },
-    { char: 'n', key: 'n' },
-    { char: ' ', key: 'sp' },
-    { char: 'i', key: 'i' },
-    { char: 't', key: 't' },
-    { char: '.', key: 'dot' }
-  ];
-
   useEffect(() => {
-    if (prefersReducedMotion() || !containerRef.current) return;
+    const container = containerRef.current;
+    if (!container || prefersReducedMotion()) return;
 
-    const timers: number[] = [];
     let sweepTl: gsap.core.Timeline | null = null;
 
     const ctx = gsap.context(() => {
-      const bars = containerRef.current?.querySelectorAll('.js-barcode-bar');
-      const letters = containerRef.current?.querySelectorAll('.js-scan-letter');
       const laser = laserRef.current;
 
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: containerRef.current,
-          start: 'top 70%',
-          toggleActions: 'play none none none'
-        }
-      });
-
-      if (bars && bars.length > 0) {
-        tl.fromTo(
-          bars,
-          { scaleY: 0, opacity: 0 },
-          { scaleY: 1, opacity: 0.88, duration: 0.8, stagger: 0.04, ease: 'power3.out' },
-          0
-        );
-      }
-
-      if (laser && containerRef.current) {
-        sweepTl = gsap.timeline({ repeat: -1, yoyo: true });
+      if (laser) {
+        sweepTl = gsap.timeline({ repeat: -1, yoyo: true, paused: true });
         sweepTl.fromTo(
           laser,
-          { left: '5%', opacity: 0.9 },
+          { xPercent: 4 },
           {
-            left: '95%',
-            opacity: 1,
-            duration: 1.4,
-            ease: 'power1.inOut',
-            onUpdate: function () {
-              const progress = this.progress();
-              const activeBarIdx = Math.floor(progress * (bars?.length || 20));
-              if (bars && bars[activeBarIdx]) {
-                const el = bars[activeBarIdx] as SVGElement;
-                el.style.fill = '#FBF1DC';
-                const id = window.setTimeout(() => {
-                  el.style.fill = '#000000';
-                }, 160);
-                timers.push(id);
-              }
-            }
+            xPercent: 92,
+            duration: 1.65,
+            ease: 'sine.inOut',
+            force3D: true
           }
         );
       }
 
-      if (letters && letters.length > 0) {
-        tl.call(
-          () => {
-            letters.forEach((l, idx) => {
-              const id = window.setTimeout(() => {
-                l.setAttribute('data-filled', 'true');
-              }, idx * 60);
-              timers.push(id);
-            });
-          },
-          undefined,
-          0.6
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: container,
+          start: 'top 95%',
+          once: true
+        }
+      });
+
+      if (headlineRef.current) {
+        tl.fromTo(
+          headlineRef.current,
+          { y: 18 },
+          { y: 0, duration: 0.65, ease: 'power3.out', force3D: true, clearProps: 'transform' },
+          0
         );
       }
 
       if (copyRef.current) {
         tl.fromTo(
           copyRef.current,
-          { y: 24, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.8, ease: 'power3.out' },
-          1.2
+          { y: 14, opacity: 0.2 },
+          { y: 0, opacity: 1, duration: 0.65, ease: 'power3.out', force3D: true, clearProps: 'transform' },
+          0.08
         );
       }
     }, containerRef);
@@ -111,89 +96,63 @@ export const BarcodeScannerScene: React.FC = () => {
       },
       { threshold: 0.05 }
     );
-    observer.observe(containerRef.current);
+    observer.observe(container);
 
     return () => {
       observer.disconnect();
-      timers.forEach((id) => clearTimeout(id));
       ctx.revert();
     };
   }, []);
 
-  const barClass = 'js-barcode-bar origin-top will-change-[transform,fill] transition-[fill] duration-300';
-
   return (
     <section
       ref={containerRef}
-      className="relative w-full min-h-svh bg-burnt-orange text-cream overflow-hidden box-border flex flex-col justify-between py-[clamp(60px,8vw,100px)] px-[clamp(24px,5vw,64px)] max-[900px]:pt-[70px] max-[900px]:px-6 max-[600px]:px-5 max-[900px]:pb-[36px]"
+      className="relative isolate w-full min-h-svh bg-[#F5EDDF] text-[#111114] overflow-hidden box-border flex flex-col justify-between max-[900px]:justify-center max-[900px]:gap-8 py-[clamp(76px,7vw,96px)] px-10 max-[900px]:py-20 max-[900px]:px-6 max-[600px]:px-5"
       aria-label="Barcode Scanner Poster"
       data-cursor="view"
     >
+      {/* Architectural Barcode Field & compositor-only Laser Sweep */}
       <div
-        className="absolute -top-[60vh] left-[clamp(20px,15vw,240px)] max-[900px]:left-0 w-[min(82vw,840px)] max-[900px]:w-[140vw] h-[220vh] pointer-events-none z-[1] text-black opacity-[0.88] max-[900px]:opacity-65"
+        className="absolute inset-y-0 right-[clamp(24px,6vw,96px)] max-[900px]:right-5 max-[900px]:left-5 w-[min(56vw,680px)] max-[900px]:w-auto pointer-events-none z-[1] text-[#111114]"
         aria-hidden="true"
         data-motion="giant-type"
       >
-        <span
+        <div
           ref={laserRef}
-          className="absolute top-0 bottom-0 w-[3px] bg-white shadow-[0_0_18px_4px_#FFFFFF,0_0_42px_10px_#FBF1DC,0_0_80px_18px_rgba(255,138,31,0.45)] z-[2] pointer-events-none will-change-transform"
-        />
-        <svg viewBox="0 0 320 800" preserveAspectRatio="none" className="w-full h-full overflow-visible">
-          <rect className={barClass} x="0" y="0" width="8" height="800" fill="currentColor" />
-          <rect className={barClass} x="14" y="0" width="4" height="800" fill="currentColor" />
-          <rect className={barClass} x="24" y="0" width="12" height="800" fill="currentColor" />
-          <rect className={barClass} x="42" y="0" width="6" height="800" fill="currentColor" />
-          <rect className={barClass} x="54" y="0" width="16" height="800" fill="currentColor" />
-          <rect className={barClass} x="76" y="0" width="8" height="800" fill="currentColor" />
-          <rect className={barClass} x="90" y="0" width="4" height="800" fill="currentColor" />
-          <rect className={barClass} x="100" y="0" width="14" height="800" fill="currentColor" />
-          <rect className={barClass} x="120" y="0" width="8" height="800" fill="currentColor" />
-          <rect className={barClass} x="134" y="0" width="18" height="800" fill="currentColor" />
-          <rect className={barClass} x="158" y="0" width="4" height="800" fill="currentColor" />
-          <rect className={barClass} x="168" y="0" width="12" height="800" fill="currentColor" />
-          <rect className={barClass} x="186" y="0" width="8" height="800" fill="currentColor" />
-          <rect className={barClass} x="200" y="0" width="4" height="800" fill="currentColor" />
-          <rect className={barClass} x="210" y="0" width="16" height="800" fill="currentColor" />
-          <rect className={barClass} x="232" y="0" width="8" height="800" fill="currentColor" />
-          <rect className={barClass} x="246" y="0" width="14" height="800" fill="currentColor" />
-          <rect className={barClass} x="266" y="0" width="4" height="800" fill="currentColor" />
-          <rect className={barClass} x="276" y="0" width="18" height="800" fill="currentColor" />
-          <rect className={barClass} x="300" y="0" width="8" height="800" fill="currentColor" />
-          <rect className={barClass} x="314" y="0" width="6" height="800" fill="currentColor" />
+          className="absolute inset-0 z-[2] pointer-events-none will-change-transform"
+        >
+          <span className="relative flex justify-center h-full w-16 -ml-8 bg-gradient-to-r from-transparent via-[#F59E0B]/20 to-transparent">
+            <span className="block h-full w-[2.5px] bg-[#F59E0B]" />
+          </span>
+        </div>
+        <svg viewBox="0 0 320 800" preserveAspectRatio="none" className="w-full h-full opacity-[0.1] max-[900px]:opacity-[0.08]">
+          {BARCODE_BARS.map((bar) => (
+            <rect key={bar.x} x={bar.x} y="0" width={bar.w} height="800" fill="currentColor" />
+          ))}
         </svg>
       </div>
 
-      <div className="relative z-[3] w-full max-w-[1320px] mx-auto mt-[clamp(36px,8vw,72px)]" data-motion="giant-type">
+      {/* Main Display Headline aligned to sitewide 1360px editorial grid */}
+      <div className="relative z-[3] w-full max-w-[1360px] mx-auto my-auto max-[900px]:my-0 py-8 max-[900px]:py-0" data-motion="giant-type">
         <h2
-          className="font-display text-[clamp(6.5rem,24vw,22rem)] max-[900px]:text-[clamp(4.5rem,20vw,9rem)] leading-[0.85] tracking-[-0.03em] uppercase m-0 [text-shadow:0_10px_40px_rgba(0,0,0,0.4)]"
+          ref={headlineRef}
+          className="font-display text-[clamp(6rem,21vw,19.5rem)] max-[900px]:text-[clamp(4.4rem,21vw,8.5rem)] leading-[0.86] tracking-[-0.025em] uppercase text-[#111114] -ml-[0.028em] m-0"
           aria-label="Scan it."
         >
-          {titleLetters.map((item) =>
-            item.char === ' ' ? (
-              <span key={item.key} className="inline-block w-[0.25em]">
-                &nbsp;
-              </span>
-            ) : (
-              <span
-                key={item.key}
-                className="js-scan-letter inline-block text-transparent [-webkit-text-stroke:2px_#FBF1DC] max-md:[-webkit-text-stroke:1.5px_#FBF1DC] transition-[color,-webkit-text-stroke] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[color] data-[filled=true]:!text-cream data-[filled=true]:![-webkit-text-stroke:0px_transparent]"
-              >
-                {item.char}
-              </span>
-            )
-          )}
+          Scan<span className="inline-block w-[0.14em]" aria-hidden="true" />it<span className="text-[#F59E0B]">.</span>
         </h2>
       </div>
 
+      {/* Bottom Copy aligned cleanly with headline edge on 1360px editorial grid */}
       <div
-        className="relative z-[4] w-full max-w-[1320px] mx-auto flex justify-end max-[900px]:justify-start mb-[clamp(16px,3vw,32px)]"
+        className="relative z-[4] w-full max-w-[1360px] mx-auto pt-6"
         data-motion="supporting-text"
       >
         <p
           ref={copyRef}
-          className="font-serif text-[clamp(1.15rem,1.8vw,1.55rem)] max-[900px]:text-[1.1rem] leading-[1.55] text-cream max-w-[520px] max-[900px]:max-w-[420px] m-0 [text-shadow:0_4px_24px_rgba(0,0,0,0.45)]"
+          className="font-serif text-[clamp(1.08rem,1.4vw,1.3rem)] leading-[1.52] text-[#111114]/90 max-w-[460px] m-0"
         >
-          Use the MAXIII app to scan food barcodes and log your meals in seconds.
+          Scan a barcode quickly and add food to your daily log in Maxiii.
         </p>
       </div>
     </section>

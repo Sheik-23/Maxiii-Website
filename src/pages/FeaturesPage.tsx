@@ -12,6 +12,7 @@ import homeFoodScreenshotWebp from '../assets/screenshots/IMG_1353.webp';
 import { MagneticButton } from '../components/Button/MagneticButton';
 import { PosterStack, type PosterItem } from '../components/PosterStack/PosterStack';
 import { POSTER_COLORS } from '../config/tokens';
+import Seo from '../components/Seo';
 
 const CLOSING_FEATURES = [
   { text: 'EVERY MACRO', outline: false },
@@ -776,6 +777,11 @@ export const FeaturesPage: React.FC = () => {
 
   return (
     <main ref={mainRef} className="w-full overflow-x-clip bg-black text-[#F5EDDF]">
+      <Seo
+        title="Features | Maxiii"
+        description="Explore Maxiii's features: accurate macro tracking, home-cooked meal logging and adaptive daily targets."
+        path="/features"
+      />
       {/* Persistent Desktop Travelling iOS Mockup gliding smoothly across left and right columns */}
       <div
         className="fixed inset-0 z-[40] pointer-events-none pt-[52px] px-[clamp(24px,5vw,64px)] flex items-center justify-center max-[900px]:hidden motion-reduce:hidden"
