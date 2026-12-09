@@ -8,6 +8,29 @@ interface HalftoneMoonProps {
   palette?: 'dark' | 'warm';
 }
 
+interface LatRow {
+  y: number;
+  cosLat: number;
+  colsAtLat: number;
+  lonStep: number;
+}
+
+const ROWS = 30;
+const COLS = 30;
+
+const LAT_ROWS: LatRow[] = Array.from({ length: ROWS }, (_, r) => {
+  const lat = ((r + 0.5) / ROWS - 0.5) * Math.PI;
+  const y = Math.sin(lat);
+  const cosLat = Math.cos(lat);
+  const colsAtLat = Math.max(4, Math.round(COLS * cosLat));
+  return { y, cosLat, colsAtLat, lonStep: (2 * Math.PI) / colsAtLat };
+});
+
+const PALETTE_COLORS = {
+  warm: ['#F59E0B', '#B45309', '#111114'],
+  dark: ['#FBF1DC', '#FF8A1F', '#EBB945']
+} as const;
+
 export const HalftoneMoon: React.FC<HalftoneMoonProps> = ({
   className = '',
   size = 480,
@@ -24,22 +47,19 @@ export const HalftoneMoon: React.FC<HalftoneMoonProps> = ({
     if (!ctx) return;
 
     const reducedMotion = prefersReducedMotion();
-    const isCoarsePointer = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
-    const dpr = Math.min(window.devicePixelRatio || 1, isCoarsePointer ? 1.5 : 2);
-    canvas.width = size * dpr;
-    canvas.height = size * dpr;
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const pxSize = Math.round(size * dpr);
+    canvas.width = pxSize;
+    canvas.height = pxSize;
 
     let animId: number | null = null;
     let isVisible = false;
     const startTime = performance.now();
 
-    const cols = 44;
-    const rows = 44;
-    const radius = size * dpr * 0.42;
-    const centerX = (size * dpr) / 2;
-    const centerY = (size * dpr) / 2;
+    const radius = pxSize * 0.42;
+    const center = pxSize / 2;
+    const colors = PALETTE_COLORS[palette];
 
-    // Animated light target — updated by pointer, lerped each frame
     const targetLight = { x: -0.55, y: -0.35, z: 0.75 };
     const currentLight = { x: -0.55, y: -0.35, z: 0.75 };
 
@@ -55,7 +75,7 @@ export const HalftoneMoon: React.FC<HalftoneMoonProps> = ({
     };
 
     const handlePointerMove = (e: PointerEvent) => {
-      if (!isVisible || e.pointerType === 'touch' || reducedMotion || !containerRef.current) return;
+      if (!isVisible || e.pointerType === 'touch' || reducedMotion) return;
       lastPointerX = e.clientX;
       lastPointerY = e.clientY;
       pointerDirty = true;
@@ -83,9 +103,8 @@ export const HalftoneMoon: React.FC<HalftoneMoonProps> = ({
         targetLight.z = 0.85 / len;
       }
 
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.clearRect(0, 0, pxSize, pxSize);
 
-      // Smoothly interpolate light position toward pointer target
       currentLight.x += (targetLight.x - currentLight.x) * 0.08;
       currentLight.y += (targetLight.y - currentLight.y) * 0.08;
       currentLight.z += (targetLight.z - currentLight.z) * 0.08;
@@ -95,57 +114,46 @@ export const HalftoneMoon: React.FC<HalftoneMoonProps> = ({
       const lz = currentLight.z / lLen;
 
       const elapsed = (time - startTime) * 0.001;
-      const buildProgress = reducedMotion ? 1.0 : Math.min(1.0, elapsed / 1.4);
+      const buildProgress = reducedMotion ? 1.0 : Math.min(1.0, elapsed / 1.1);
       const easeOut = 1 - Math.pow(1 - buildProgress, 3);
+      const totalAngle = (reducedMotion ? 0 : elapsed * 0.14) + scrollRotation;
 
-      const baseAngle = reducedMotion ? 0 : elapsed * 0.15;
-      const totalAngle = baseAngle + scrollRotation;
+      // Batch all dots into 3 Path2D buckets instead of 1,200+ beginPath/fill calls per frame
+      const pHigh = new Path2D();
+      const pMid = new Path2D();
+      const pLow = new Path2D();
 
-      for (let r = 0; r < rows; r++) {
-        // Offset by 0.5 to avoid pole singularity clumping
-        const lat = ((r + 0.5) / rows - 0.5) * Math.PI;
-        const y = Math.sin(lat);
-        const cosLat = Math.cos(lat);
-        const colsAtLat = Math.max(4, Math.round(cols * cosLat));
+      for (let r = 0; r < ROWS; r++) {
+        const { y, cosLat, colsAtLat, lonStep } = LAT_ROWS[r];
+        const screenY = center - y * radius;
 
         for (let c = 0; c < colsAtLat; c++) {
-          const baseLon = (c / colsAtLat) * 2 * Math.PI;
-          const lon = baseLon + totalAngle;
-
+          const lon = c * lonStep + totalAngle;
           const x = cosLat * Math.sin(lon);
           const z = cosLat * Math.cos(lon);
           if (z <= 0) continue;
 
+          const dot = x * lx + y * ly + z * lz;
+          const intensity = dot > 0 ? dot : 0;
           const distToLight = Math.hypot(x - lx, y - ly, z - lz);
           const radialGrowth = Math.max(0, Math.min(1, (easeOut * 2.4 - distToLight) * 2.2));
-          const dot = x * lx + y * ly + z * lz;
-          const intensity = Math.max(0, dot);
-
-          const screenX = centerX + x * radius;
-          const screenY = centerY - y * radius;
-
-          const baseRadius = Math.max(0.6 * dpr, intensity * 5.2 * dpr * (0.8 + 0.2 * z));
+          const baseRadius = Math.max(0.8 * dpr, intensity * 6.8 * dpr * (0.8 + 0.2 * z));
           const dotRadius = baseRadius * radialGrowth;
+          if (dotRadius <= 0.25) continue;
 
-          if (dotRadius > 0.2) {
-            ctx.beginPath();
-            ctx.arc(screenX, screenY, dotRadius, 0, Math.PI * 2);
-            ctx.fillStyle =
-              palette === 'warm'
-                ? intensity > 0.58
-                  ? '#F59E0B'
-                  : intensity > 0.28
-                    ? '#B45309'
-                    : '#111114'
-                : intensity > 0.58
-                  ? '#FBF1DC'
-                  : intensity > 0.28
-                    ? '#FF8A1F'
-                    : '#EBB945';
-            ctx.fill();
-          }
+          const screenX = center + x * radius;
+          const bucket = intensity > 0.58 ? pHigh : intensity > 0.28 ? pMid : pLow;
+          bucket.moveTo(screenX + dotRadius, screenY);
+          bucket.arc(screenX, screenY, dotRadius, 0, Math.PI * 2);
         }
       }
+
+      ctx.fillStyle = colors[0];
+      ctx.fill(pHigh);
+      ctx.fillStyle = colors[1];
+      ctx.fill(pMid);
+      ctx.fillStyle = colors[2];
+      ctx.fill(pLow);
 
       if (!reducedMotion && isVisible) {
         animId = requestAnimationFrame(render);
@@ -159,7 +167,7 @@ export const HalftoneMoon: React.FC<HalftoneMoonProps> = ({
         entries.forEach((e) => {
           const wasVisible = isVisible;
           isVisible = e.isIntersecting;
-          if (!wasVisible && isVisible && !reducedMotion && animId === null) {
+          if (!wasVisible && isVisible && animId === null) {
             animId = requestAnimationFrame(render);
           }
         });

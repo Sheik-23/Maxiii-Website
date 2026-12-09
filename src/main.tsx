@@ -12,10 +12,7 @@ if (typeof window !== 'undefined') {
   }
 
   const navEntry = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
-  if (navEntry?.type === 'reload') {
-    if (window.location.pathname !== '/' || window.location.hash || window.location.search) {
-      window.history.replaceState(null, '', '/');
-    }
+  if (navEntry?.type === 'reload' && !window.location.hash) {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }
 }

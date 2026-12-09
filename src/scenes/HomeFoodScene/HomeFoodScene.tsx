@@ -25,7 +25,7 @@ export const HomeFoodScene: React.FC = () => {
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: containerRef.current,
-          start: 'top 78%',
+          start: 'top 88%',
           once: true
         }
       });
@@ -35,19 +35,17 @@ export const HomeFoodScene: React.FC = () => {
         tl.fromTo(
           titleWords,
           {
-            clipPath: 'inset(-25% -25% 108% -25%)',
-            y: 44,
-            rotate: 2.5,
+            y: 32,
             opacity: 0
           },
           {
-            clipPath: 'inset(-25% -25% -25% -25%)',
             y: 0,
-            rotate: 0,
             opacity: 1,
-            duration: 0.9,
-            stagger: 0.12,
-            ease: 'power4.out'
+            duration: 0.85,
+            stagger: 0.1,
+            ease: 'power4.out',
+            force3D: true,
+            clearProps: 'transform'
           },
           0
         );
@@ -66,18 +64,18 @@ export const HomeFoodScene: React.FC = () => {
         tl.fromTo(
           taglineRef.current,
           {
-            clipPath: 'inset(-15% -5% 105% -5%)',
-            y: 26,
+            y: 20,
             opacity: 0
           },
           {
-            clipPath: 'inset(-15% -5% -20% -5%)',
             y: 0,
             opacity: 1,
-            duration: 0.85,
-            ease: 'power3.out'
+            duration: 0.8,
+            ease: 'power3.out',
+            force3D: true,
+            clearProps: 'transform'
           },
-          0.22
+          0.18
         );
       }
 
@@ -196,7 +194,7 @@ export const HomeFoodScene: React.FC = () => {
               className="font-serif italic text-[clamp(4.4rem,10.5vw,10.5rem)] max-[900px]:text-[clamp(3rem,12.5vw,6.2rem)] leading-[1.08] tracking-[-0.03em] text-[#111114] whitespace-nowrap m-0 block pl-[0.06em] pr-[0.14em]"
             >
               <span className="js-title-word inline-block">Home</span>{' '}
-              <span className="js-title-word inline-block text-[#D97706]">food.</span>
+              <span className="js-title-word inline-block text-[#D97706] pl-[0.06em]">food.</span>
             </h2>
           </div>
 

@@ -1,9 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { prefersReducedMotion } from '../../motion/tokens';
-
-gsap.registerPlugin(ScrollTrigger);
 
 const BARCODE_BARS = [
   { x: 0, w: 8 },
@@ -31,76 +28,40 @@ const BARCODE_BARS = [
 
 export const BarcodeScannerScene: React.FC = () => {
   const containerRef = useRef<HTMLElement>(null);
-  const headlineRef = useRef<HTMLHeadingElement>(null);
   const laserRef = useRef<HTMLDivElement>(null);
-  const copyRef = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
     const container = containerRef.current;
-    if (!container || prefersReducedMotion()) return;
+    const laser = laserRef.current;
+    if (!container || !laser || prefersReducedMotion()) return;
 
-    let sweepTl: gsap.core.Timeline | null = null;
-
-    const ctx = gsap.context(() => {
-      const laser = laserRef.current;
-
-      if (laser) {
-        sweepTl = gsap.timeline({ repeat: -1, yoyo: true, paused: true });
-        sweepTl.fromTo(
-          laser,
-          { xPercent: 4 },
-          {
-            xPercent: 92,
-            duration: 1.65,
-            ease: 'sine.inOut',
-            force3D: true
-          }
-        );
+    const sweepTl = gsap.timeline({ repeat: -1, yoyo: true, paused: true });
+    sweepTl.fromTo(
+      laser,
+      { xPercent: 4 },
+      {
+        xPercent: 92,
+        duration: 1.65,
+        ease: 'sine.inOut',
+        force3D: true
       }
-
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: container,
-          start: 'top 95%',
-          once: true
-        }
-      });
-
-      if (headlineRef.current) {
-        tl.fromTo(
-          headlineRef.current,
-          { y: 18 },
-          { y: 0, duration: 0.65, ease: 'power3.out', force3D: true, clearProps: 'transform' },
-          0
-        );
-      }
-
-      if (copyRef.current) {
-        tl.fromTo(
-          copyRef.current,
-          { y: 14, opacity: 0.2 },
-          { y: 0, opacity: 1, duration: 0.65, ease: 'power3.out', force3D: true, clearProps: 'transform' },
-          0.08
-        );
-      }
-    }, containerRef);
+    );
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (!sweepTl) return;
         if (entry.isIntersecting) {
           sweepTl.resume();
         } else {
           sweepTl.pause();
         }
       },
-      { threshold: 0.05 }
+      { threshold: 0.35 }
     );
     observer.observe(container);
 
     return () => {
       observer.disconnect();
-      ctx.revert();
+      sweepTl.kill();
     };
   }, []);
 
@@ -109,11 +70,10 @@ export const BarcodeScannerScene: React.FC = () => {
       ref={containerRef}
       className="relative isolate w-full min-h-svh bg-[#F5EDDF] text-[#111114] overflow-hidden box-border flex flex-col justify-between max-[900px]:justify-center max-[900px]:gap-8 py-[clamp(76px,7vw,96px)] px-10 max-[900px]:py-20 max-[900px]:px-6 max-[600px]:px-5"
       aria-label="Barcode Scanner Poster"
-      data-cursor="view"
     >
       {/* Architectural Barcode Field & compositor-only Laser Sweep */}
       <div
-        className="absolute inset-y-0 right-[clamp(24px,6vw,96px)] max-[900px]:right-5 max-[900px]:left-5 w-[min(56vw,680px)] max-[900px]:w-auto pointer-events-none z-[1] text-[#111114]"
+        className="absolute inset-y-0 right-[clamp(24px,6vw,96px)] max-[900px]:right-5 max-[900px]:left-5 w-[min(56vw,680px)] max-[900px]:w-auto pointer-events-none z-[1] text-[#111114] [contain:layout_paint]"
         aria-hidden="true"
         data-motion="giant-type"
       >
@@ -132,10 +92,12 @@ export const BarcodeScannerScene: React.FC = () => {
         </svg>
       </div>
 
-      {/* Main Display Headline aligned to sitewide 1360px editorial grid */}
-      <div className="relative z-[3] w-full max-w-[1360px] mx-auto my-auto max-[900px]:my-0 py-8 max-[900px]:py-0" data-motion="giant-type">
+      {/* Main Display Headline on isolated GPU plane so cursor & laser movement never re-rasterize glyph layers */}
+      <div
+        className="relative z-[3] w-full max-w-[1360px] mx-auto my-auto max-[900px]:my-0 py-8 max-[900px]:py-0 [transform:translateZ(0)] [backface-visibility:hidden]"
+        data-motion="giant-type"
+      >
         <h2
-          ref={headlineRef}
           className="font-display text-[clamp(6rem,21vw,19.5rem)] max-[900px]:text-[clamp(4.4rem,21vw,8.5rem)] leading-[0.86] tracking-[-0.025em] uppercase text-[#111114] -ml-[0.028em] m-0"
           aria-label="Scan it."
         >
@@ -145,13 +107,10 @@ export const BarcodeScannerScene: React.FC = () => {
 
       {/* Bottom Copy aligned cleanly with headline edge on 1360px editorial grid */}
       <div
-        className="relative z-[4] w-full max-w-[1360px] mx-auto pt-6"
+        className="relative z-[4] w-full max-w-[1360px] mx-auto pt-6 [transform:translateZ(0)] [backface-visibility:hidden]"
         data-motion="supporting-text"
       >
-        <p
-          ref={copyRef}
-          className="font-serif text-[clamp(1.08rem,1.4vw,1.3rem)] leading-[1.52] text-[#111114]/90 max-w-[460px] m-0"
-        >
+        <p className="font-serif text-[clamp(1.08rem,1.4vw,1.3rem)] leading-[1.52] text-[#111114]/90 max-w-[460px] m-0">
           Scan a barcode quickly and add food to your daily log in Maxiii.
         </p>
       </div>

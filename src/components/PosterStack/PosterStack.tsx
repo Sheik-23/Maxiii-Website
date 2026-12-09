@@ -123,7 +123,7 @@ export const PosterStack: React.FC<PosterStackProps> = ({ posters, className = '
             ref={(el) => {
               contentRefs.current[idx] = el;
             }}
-            className="relative w-full min-h-svh overflow-hidden origin-center box-border motion-reduce:!transform-none"
+            className="relative w-full min-h-svh overflow-hidden origin-center box-border [contain:layout_paint] motion-reduce:!transform-none"
             style={{
               backgroundColor: poster.color
             }}
