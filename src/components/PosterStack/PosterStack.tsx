@@ -59,8 +59,9 @@ export const PosterStack: React.FC<PosterStackProps> = ({ posters, className = '
   useEffect(() => {
     if (prefersReducedMotion() || !containerRef.current) return;
 
-    const ctx = gsap.context(() => {
-      // Poster stacked scroll parallax, scaling, and dimming
+    const mm = gsap.matchMedia();
+    mm.add('(min-width: 901px)', () => {
+      // Poster stacked scroll parallax, scaling, and dimming (desktop sticky stack only)
       posters.forEach((_, idx) => {
         if (idx === 0) return;
 
@@ -98,7 +99,7 @@ export const PosterStack: React.FC<PosterStackProps> = ({ posters, className = '
     }, containerRef);
 
     return () => {
-      ctx.revert();
+      mm.revert();
     };
   }, [posters]);
 

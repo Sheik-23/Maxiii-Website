@@ -72,7 +72,7 @@ export const AdaptiveTargetScene: React.FC = () => {
       </div>
 
       {/* Top Editorial Band: Headline */}
-      <div className="relative z-[2] w-full max-w-[1360px] mx-auto pointer-events-none select-none" data-motion="giant-type">
+      <div className="relative z-[2] w-full max-w-[1360px] mx-auto pointer-events-none select-none [transform:translateZ(0)]" data-motion="giant-type">
         <h2
           className="font-serif italic text-[clamp(3.6rem,9.2vw,9rem)] max-[900px]:text-[clamp(2.5rem,10.5vw,4.5rem)] leading-[0.95] tracking-[-0.03em] text-[#111114] m-0"
           aria-label="Your target moves when you do."
@@ -85,7 +85,7 @@ export const AdaptiveTargetScene: React.FC = () => {
       </div>
 
       {/* Bottom Editorial Band: Supporting Copy (left) + Follower Headline (right) */}
-      <div className="relative z-[2] w-full max-w-[1360px] mx-auto grid grid-cols-[minmax(260px,420px)_1fr] max-[900px]:grid-cols-1 gap-x-8 gap-y-5 items-end pt-8">
+      <div className="relative z-[2] w-full max-w-[1360px] mx-auto grid grid-cols-[minmax(260px,420px)_1fr] max-[900px]:grid-cols-1 gap-x-8 gap-y-5 items-end pt-8 [transform:translateZ(0)]">
         <div data-motion="supporting-text" className="max-[900px]:order-2">
           <p
             ref={copyRef}
@@ -99,7 +99,7 @@ export const AdaptiveTargetScene: React.FC = () => {
           className="justify-self-end max-[900px]:justify-self-start max-[900px]:order-1 pointer-events-none select-none"
           data-motion="giant-type"
         >
-          <span className="font-serif italic text-[clamp(3.4rem,8.4vw,8.2rem)] max-[900px]:text-[clamp(2.5rem,10.5vw,4.5rem)] leading-[0.95] tracking-[-0.03em] text-[#111114] block whitespace-nowrap [text-shadow:0_2px_28px_rgba(245,237,223,0.95)]">
+          <span className="font-serif italic text-[clamp(3.4rem,8.4vw,8.2rem)] max-[900px]:text-[clamp(2.5rem,10.5vw,4.5rem)] leading-[0.95] tracking-[-0.03em] text-[#111114] block whitespace-nowrap [text-shadow:0_2px_28px_rgba(245,237,223,0.95)] max-[900px]:[text-shadow:none]">
             <span ref={wordsFollowerRef} className="inline-block will-change-transform">
               when you do.
             </span>
