@@ -1,8 +1,10 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useContext, useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { prefersReducedMotion } from '../../motion/tokens';
 import { MagneticButton } from '../../components/Button/MagneticButton';
 import { HeroCalorieRing } from './HeroCalorieRing';
+import { MaskedWords, animateMaskedWords } from '../../components/Motion/TextTransitions';
+import { TransitionContext } from '../../transitions/TransitionContext';
 
 export const HeroScene: React.FC = () => {
   const containerRef = useRef<HTMLElement>(null);
@@ -11,29 +13,36 @@ export const HeroScene: React.FC = () => {
   const narrativeRef = useRef<HTMLParagraphElement>(null);
   const ctaRef = useRef<HTMLDivElement>(null);
   const bottomBarRef = useRef<HTMLDivElement>(null);
+  const transitionCtx = useContext(TransitionContext);
+  const isTransitioning = transitionCtx?.state.isTransitioning ?? false;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (prefersReducedMotion() || !containerRef.current) return;
 
     const ctx = gsap.context(() => {
-      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+      const words = headlineRef.current?.querySelectorAll('.js-mt-word');
+      if (isTransitioning) {
+        if (words && words.length > 0) {
+          gsap.set(words, { yPercent: 118, rotateX: -36, skewY: 2.6, rotateZ: 0.8, opacity: 0, transformOrigin: '50% 100%' });
+        }
+        if (narrativeRef.current) gsap.set(narrativeRef.current, { opacity: 0, y: 18 });
+        if (ruleRef.current) gsap.set(ruleRef.current, { scaleX: 0, opacity: 0 });
+        if (ctaRef.current) gsap.set(ctaRef.current, { opacity: 0, y: 16, scale: 0.96 });
+        if (bottomBarRef.current) gsap.set(bottomBarRef.current, { opacity: 0, y: 14 });
+        return;
+      }
 
-      const heroWords = headlineRef.current?.querySelectorAll('.js-hero-word');
-      if (heroWords && heroWords.length > 0) {
-        tl.fromTo(
-          heroWords,
-          { yPercent: 115, skewY: 3, opacity: 0 },
-          {
-            yPercent: 0,
-            skewY: 0,
-            opacity: 1,
-            duration: 0.85,
-            stagger: 0.08,
-            ease: 'power4.out',
-            force3D: true
-          },
-          0.1
-        );
+      const tl = gsap.timeline({ defaults: { ease: 'power4.out' } });
+
+      if (headlineRef.current) {
+        animateMaskedWords(headlineRef.current, tl, 0.08, {
+          duration: 0.9,
+          stagger: 0.075,
+          yPercent: 118,
+          rotateX: -36,
+          skewY: 2.6,
+          rotateZ: 0.8
+        });
       }
 
       if (narrativeRef.current) {
@@ -76,7 +85,7 @@ export const HeroScene: React.FC = () => {
     return () => {
       ctx.revert();
     };
-  }, []);
+  }, [isTransitioning]);
 
   return (
     <section
@@ -93,25 +102,16 @@ export const HeroScene: React.FC = () => {
         >
           <h1
             ref={headlineRef}
-            className="font-serif italic text-[clamp(3.75rem,6.6vw,6.4rem)] max-[960px]:text-[clamp(2.75rem,11vw,4.2rem)] leading-[1.02] tracking-[-0.025em] text-[#111114] m-0"
+            className="font-serif italic text-[clamp(3.75rem,6.6vw,6.4rem)] max-[960px]:text-[clamp(2.75rem,11vw,4.2rem)] leading-[1.02] tracking-[-0.025em] text-[#111114] m-0 [perspective:1000px]"
             aria-label="Count what you actually eat."
           >
-            <span className="inline-block overflow-hidden pl-[0.12em] -ml-[0.12em] pb-[0.28em] -mb-[0.28em] pr-[0.16em] -mr-[0.16em]">
-              <span className="js-hero-word inline-block">&ldquo;Count</span>
-            </span>{' '}
-            <span className="inline-block overflow-hidden pl-[0.12em] -ml-[0.12em] pb-[0.28em] -mb-[0.28em] pr-[0.16em] -mr-[0.16em]">
-              <span className="js-hero-word inline-block">what</span>
-            </span>{' '}
-            <span className="inline-block overflow-hidden pl-[0.14em] -ml-[0.14em] pb-[0.28em] -mb-[0.28em] pr-[0.16em] -mr-[0.16em]">
-              <span className="js-hero-word inline-block">you</span>
-            </span>
-            <br className="max-[600px]:hidden" />{' '}
-            <span className="inline-block overflow-hidden pl-[0.12em] -ml-[0.12em] pb-[0.28em] -mb-[0.28em] pr-[0.16em] -mr-[0.16em]">
-              <span className="js-hero-word inline-block text-[#D97706]">actually</span>
-            </span>{' '}
-            <span className="inline-block overflow-hidden pl-[0.12em] -ml-[0.12em] pb-[0.28em] -mb-[0.28em] pr-[0.24em] -mr-[0.24em]">
-              <span className="js-hero-word inline-block text-[#D97706]">eat.&rdquo;</span>
-            </span>
+            <MaskedWords
+              segments={[
+                { text: '\u201CCount what you' },
+                { text: '\n', className: 'max-[600px]:hidden' },
+                { text: 'actually eat.\u201D', className: 'text-[#D97706]' }
+              ]}
+            />
           </h1>
 
           <p
@@ -123,7 +123,7 @@ export const HeroScene: React.FC = () => {
 
           <span ref={ruleRef} className="block w-16 h-[2px] bg-[#F59E0B] origin-left my-1" aria-hidden="true" />
 
-          <div ref={ctaRef} className="flex items-center gap-5 flex-wrap pt-1">
+          <div ref={ctaRef} className="flex items-center max-[960px]:justify-center gap-5 flex-wrap pt-1">
             <MagneticButton to="/#join">
               Join the waitlist
             </MagneticButton>

@@ -156,7 +156,7 @@ export const WaitlistForm: React.FC<WaitlistFormProps> = ({ source = 'website' }
   };
 
   const roleBtnBase =
-    'border-[1.5px] font-sans text-[13px] font-semibold py-2 px-4 rounded-[4px] cursor-pointer transition-all duration-200 text-center';
+    'border-[1.5px] font-sans text-[13px] font-semibold py-2 px-4 rounded-[4px] cursor-pointer transition-[background-color,color,border-color] duration-200 text-center';
   const roleBtnIdle = 'bg-[#111114]/[0.05] border-[#111114]/25 text-[#111114] hover:border-[#111114]/60';
   const roleBtnSelected = 'bg-[#111114] text-[#F5EDDF] border-[#111114]';
 
@@ -194,7 +194,7 @@ export const WaitlistForm: React.FC<WaitlistFormProps> = ({ source = 'website' }
         </button>
       </div>
 
-      <form onSubmit={handleSubmit} noValidate>
+      <form onSubmit={handleSubmit} noValidate className="relative">
         {/* Honeypot field for bot spam */}
         <input
           type="text"
@@ -217,13 +217,13 @@ export const WaitlistForm: React.FC<WaitlistFormProps> = ({ source = 'website' }
             required
             maxLength={254}
             disabled={status === 'loading' || status === 'success'}
-            className="flex-1 bg-white text-[#111114] placeholder:text-[#111114]/45 border-2 border-[#111114]/20 py-[18px] px-6 rounded-[4px] font-sans text-[16px] font-medium outline-none transition-[border-color,box-shadow] duration-200 focus:border-[#111114] focus:shadow-[0_0_0_4px_rgba(245,158,11,0.28)]"
+            className="flex-1 min-w-0 w-full bg-white text-[#111114] placeholder:text-[#111114]/45 border-2 border-[#111114]/20 py-[18px] px-6 rounded-[4px] font-sans text-[16px] font-medium outline-none transition-[border-color,box-shadow] duration-200 focus:border-[#111114] focus:shadow-[0_0_0_4px_rgba(245,158,11,0.28)]"
             aria-label="Email address for waitlist"
           />
           <button
             type="submit"
             disabled={status === 'loading' || status === 'success'}
-            className="bg-[#F59E0B] text-[#111114] border-2 border-[#111114] py-[18px] px-9 max-[600px]:w-full max-[600px]:p-4 rounded-[4px] font-display text-[18px] uppercase tracking-[0.05em] cursor-pointer transition-all duration-[250ms] ease-[cubic-bezier(0.16,1,0.3,1)] whitespace-nowrap relative overflow-hidden shadow-[4px_4px_0px_#111114] hover:not-disabled:bg-[#111114] hover:not-disabled:text-[#F5EDDF] hover:not-disabled:-translate-y-0.5 hover:not-disabled:shadow-[6px_6px_0px_rgba(17,17,20,0.35)] disabled:opacity-60 disabled:cursor-not-allowed"
+            className="inline-flex items-center justify-center text-center bg-[#F59E0B] text-[#111114] border-2 border-[#111114] py-[18px] px-9 max-[600px]:w-full max-[600px]:p-4 rounded-[4px] font-display text-[18px] uppercase tracking-[0.05em] cursor-pointer transition-[background-color,color,transform,box-shadow] duration-[250ms] ease-[cubic-bezier(0.16,1,0.3,1)] whitespace-nowrap shrink-0 shadow-[4px_4px_0px_#111114] hover:not-disabled:bg-[#111114] hover:not-disabled:text-[#F5EDDF] hover:not-disabled:-translate-y-0.5 hover:not-disabled:shadow-[6px_6px_0px_rgba(17,17,20,0.35)] disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {status === 'loading' ? 'Joining...' : 'Join the waitlist'}
           </button>

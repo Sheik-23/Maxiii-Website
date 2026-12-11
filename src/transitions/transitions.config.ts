@@ -1,5 +1,5 @@
 /**
- * MAXIII Transitions Configuration
+ * Maxiii Transitions Configuration
  * Maps route pairs to the unified curved sheet route transition and shared poster color tokens.
  */
 import { POSTER_COLORS, type PosterColorKey } from '../config/tokens';

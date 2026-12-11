@@ -52,7 +52,7 @@ export const CookieBanner: React.FC = () => {
     >
       <div className="pointer-events-auto max-w-[840px] w-full bg-[rgba(20,20,24,0.96)] backdrop-blur-md border border-[rgba(251,241,220,0.16)] rounded-[16px] py-4 px-6 flex items-center justify-between gap-6 shadow-[0_12px_36px_rgba(0,0,0,0.45)] max-[680px]:flex-col max-[680px]:items-stretch max-[680px]:py-4 max-[680px]:px-[18px] max-[680px]:gap-4">
         <p className="font-sans text-[13.5px] leading-[1.55] text-cream m-0 flex-1 max-[680px]:text-[13px]">
-          We use essential cookies to make MAXIII work. With your permission, we also use analytics to improve your experience. See our{' '}
+          We use essential cookies to make Maxiii work. With your permission, we also use analytics to improve your experience. See our{' '}
           <TransitionLink
             to="/cookie-policy"
             className="text-saffron underline underline-offset-[3px] transition-opacity duration-200 hover:opacity-80"

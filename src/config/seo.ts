@@ -3,7 +3,7 @@ const SITE_URL = (typeof process !== 'undefined' && process.env?.SITE_URL) ? pro
 export const SEO_CONFIG = {
   title: 'Maxiii: Calorie & Macro Tracker',
   description: 'Maxiii is your nutrition and fitness companion. Track calories, macros, and micronutrients accurately, even in home-cooked meals. With adaptive daily targets that adjust to your progress, Maxiii helps you build healthier habits, stay consistent, and become the best version of yourself.',
-  featuresTitle: 'Features | MAXIII',
+  featuresTitle: 'Features | Maxiii',
   featuresDescription: 'Complete calorie and macro tracker features: raw to cooked yield calculations, adaptive daily targets, barcode scanning, customisation, and weight and progress tracking.',
   canonical: `${SITE_URL}/`,
   ogImage: `${SITE_URL}/preview-img.png`,

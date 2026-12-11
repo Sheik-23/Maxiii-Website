@@ -1,7 +1,9 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useContext, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { prefersReducedMotion } from '../motion/tokens';
+import { MaskedWords, animateMaskedWords } from '../components/Motion/TextTransitions';
+import { TransitionContext } from '../transitions/TransitionContext';
 
 gsap.registerPlugin(ScrollTrigger);
 import { DeviceFrame3D } from '../components/Device/DeviceFrame3D';
@@ -35,7 +37,7 @@ const PHONE_COL =
 const PHONE_COL_LEFT =
   'flex justify-center items-center relative z-[2] w-full min-[901px]:order-1 max-[900px]:order-2 min-[901px]:invisible min-[901px]:pointer-events-none max-[900px]:mt-3';
 const GIANT_TITLE =
-  'js-feature-title font-display text-[clamp(2.75rem,4.9vw,4.3rem)] text-[#F5EDDF] uppercase leading-[0.94] tracking-[0.02em] m-0 will-change-[transform,opacity,clip-path]';
+  'js-feature-title font-display text-[clamp(2.75rem,4.9vw,4.3rem)] text-[#F5EDDF] uppercase leading-[0.94] tracking-[0.02em] m-0 [perspective:1000px]';
 const HEADLINE =
   'js-feature-line font-serif text-[clamp(1.22rem,1.55vw,1.5rem)] text-[#F5EDDF] leading-[1.3] m-0 font-semibold will-change-[transform,opacity]';
 const BODY_COPY =
@@ -54,33 +56,65 @@ export const FeaturesPage: React.FC = () => {
   const travelStageRef = useRef<HTMLDivElement>(null);
   const travelPhoneRef = useRef<HTMLDivElement>(null);
   const travelGlowRef = useRef<HTMLDivElement>(null);
+  const transitionCtx = useContext(TransitionContext);
+  const isTransitioning = transitionCtx?.state.isTransitioning ?? false;
 
-  useEffect(() => {
-    document.title = 'Features | MAXIII';
+  useLayoutEffect(() => {
+    document.title = 'Features | Maxiii';
     if (prefersReducedMotion() || !mainRef.current) return;
 
-    const mm = gsap.matchMedia();
+    const observers: IntersectionObserver[] = [];
 
     const ctx = gsap.context(() => {
       if (heroWrapRef.current) {
-        const title = heroWrapRef.current.querySelector('.js-hero-title');
+        const titleInner = heroWrapRef.current.querySelector('.js-hero-word-inner');
         const copyLines = heroWrapRef.current.querySelectorAll('.js-hero-copy > *');
-        const tl = gsap.timeline({ defaults: { ease: 'power4.out' } });
-        if (title) {
-          tl.fromTo(
-            title,
-            { clipPath: 'inset(-15% -10% 105% -10%)', y: 48, opacity: 0 },
-            { clipPath: 'inset(-15% -10% -20% -10%)', y: 0, opacity: 1, duration: 0.95 },
-            0.06
-          );
-        }
-        if (copyLines.length > 0) {
-          tl.fromTo(
-            copyLines,
-            { y: 26, opacity: 0 },
-            { y: 0, opacity: 1, duration: 0.8, stagger: 0.1, ease: 'power3.out' },
-            0.24
-          );
+
+        if (isTransitioning) {
+          if (titleInner) {
+            gsap.set(titleInner, {
+              yPercent: 112,
+              rotateX: -38,
+              scaleY: 1.06,
+              opacity: 0,
+              transformOrigin: '50% 100%'
+            });
+          }
+          if (copyLines.length > 0) {
+            gsap.set(copyLines, { y: 26, opacity: 0 });
+          }
+        } else {
+          const tl = gsap.timeline({ defaults: { ease: 'power4.out' } });
+          if (titleInner) {
+            tl.fromTo(
+              titleInner,
+              {
+                yPercent: 112,
+                rotateX: -38,
+                scaleY: 1.06,
+                opacity: 0,
+                transformOrigin: '50% 100%'
+              },
+              {
+                yPercent: 0,
+                rotateX: 0,
+                scaleY: 1,
+                opacity: 1,
+                duration: 0.95,
+                force3D: true,
+                clearProps: 'transform'
+              },
+              0.06
+            );
+          }
+          if (copyLines.length > 0) {
+            tl.fromTo(
+              copyLines,
+              { y: 26, opacity: 0 },
+              { y: 0, opacity: 1, duration: 0.8, stagger: 0.1, ease: 'power3.out' },
+              0.24
+            );
+          }
         }
       }
 
@@ -90,38 +124,86 @@ export const FeaturesPage: React.FC = () => {
         const lineEls = sectionEl.querySelectorAll('.js-feature-line');
         if (!titleEl && lineEls.length === 0) return;
 
-        const tl = gsap.timeline({
-          scrollTrigger: {
-            trigger: sectionEl,
-            start: 'top 76%',
-            once: true
+        const titleWords = titleEl?.querySelectorAll('.js-mt-word');
+        if (titleWords && titleWords.length > 0) {
+          gsap.set(titleWords, {
+            yPercent: 116,
+            rotateX: -44,
+            skewY: 2,
+            opacity: 0,
+            transformOrigin: '50% 100%'
+          });
+        }
+        if (lineEls.length > 0) {
+          gsap.set(lineEls, { y: 22, opacity: 0 });
+        }
+
+        if (isTransitioning) return;
+
+        let hasPlayed = false;
+        let obs: IntersectionObserver | null = null;
+
+        const playSection = () => {
+          if (hasPlayed) return;
+          hasPlayed = true;
+          obs?.disconnect();
+
+          const tl = gsap.timeline();
+
+          if (titleEl) {
+            animateMaskedWords(titleEl, tl, 0, {
+              duration: 0.88,
+              stagger: 0.065,
+              yPercent: 116,
+              rotateX: -44,
+              skewY: 2,
+              rotateZ: 0
+            });
           }
+
+          if (lineEls.length > 0) {
+            tl.to(
+              lineEls,
+              { y: 0, opacity: 1, duration: 0.75, stagger: 0.08, ease: 'power3.out' },
+              0.14
+            );
+          }
+        };
+
+        const triggerTarget = titleEl ?? sectionEl;
+        ScrollTrigger.create({
+          trigger: triggerTarget,
+          start: 'top 84%',
+          once: true,
+          onEnter: playSection,
+          onEnterBack: playSection
         });
 
-        if (titleEl) {
-          tl.fromTo(
-            titleEl,
-            { clipPath: 'inset(-15% -10% 108% -10%)', y: 36, opacity: 0 },
-            {
-              clipPath: 'inset(-15% -10% -20% -10%)',
-              y: 0,
-              opacity: 1,
-              duration: 0.85,
-              ease: 'power4.out'
-            },
-            0
-          );
-        }
-
-        if (lineEls.length > 0) {
-          tl.fromTo(
-            lineEls,
-            { y: 22, opacity: 0 },
-            { y: 0, opacity: 1, duration: 0.75, stagger: 0.08, ease: 'power3.out' },
-            0.14
-          );
-        }
+        obs = new IntersectionObserver(
+          ([entry]) => {
+            if (entry.isIntersecting) {
+              playSection();
+            }
+          },
+          { rootMargin: '0px 0px -12% 0px', threshold: 0.2 }
+        );
+        obs.observe(triggerTarget);
+        observers.push(obs);
       });
+    }, mainRef);
+
+    return () => {
+      observers.forEach((obs) => obs.disconnect());
+      ctx.revert();
+    };
+  }, [isTransitioning]);
+
+  useEffect(() => {
+    if (prefersReducedMotion() || !mainRef.current) return;
+
+    const mm = gsap.matchMedia();
+
+    const ctx = gsap.context(() => {
 
       // Desktop forward-facing iOS mockup gliding smoothly across left and right columns
       mm.add('(min-width: 901px)', () => {
@@ -317,9 +399,11 @@ export const FeaturesPage: React.FC = () => {
           ref={heroWrapRef}
           className="relative w-full h-svh bg-black text-[#F5EDDF] flex flex-col justify-between pt-[clamp(100px,12vw,140px)] px-[clamp(24px,5vw,64px)] pb-[clamp(40px,6vw,80px)] box-border overflow-hidden"
         >
-          <div className="relative w-full" data-motion="giant-type">
+          <div className="relative w-full [perspective:1000px]" data-motion="giant-type">
             <h1 className="js-hero-title font-display text-[clamp(4.5rem,16.5vw,16.5rem)] text-[#F5EDDF] uppercase leading-[0.88] tracking-[0.04em] m-0 block whitespace-nowrap select-none">
-              Features
+              <span className="inline-block overflow-hidden align-bottom pb-[0.12em] -mb-[0.12em] pt-[0.04em] -mt-[0.04em]">
+                <span className="js-hero-word-inner inline-block will-change-transform origin-bottom">Features</span>
+              </span>
             </h1>
           </div>
           <div className="js-hero-copy relative max-w-[1200px] mt-6 flex flex-col gap-6" data-motion="supporting-text">
@@ -328,7 +412,7 @@ export const FeaturesPage: React.FC = () => {
                 Built for people who care about what goes on the plate.
               </p>
               <p className="font-sans text-[clamp(1.04rem,1.22vw,1.18rem)] leading-[1.6] m-0 text-[#F5EDDF]/90 font-normal tracking-[-0.01em]">
-                Most food trackers rely on rough restaurant guesses and static formulas that never update as you change. MAXIII tracks every macro and dietary fibre, adjusts for real home cooking changes, and updates your calorie targets based on how your body actually responds.
+                Most food trackers rely on rough restaurant guesses and static formulas that never update as you change. Maxiii tracks every macro and dietary fibre, adjusts for real home cooking changes, and updates your calorie targets based on how your body actually responds.
               </p>
             </div>
             <div className="grid grid-cols-3 max-[900px]:grid-cols-1 gap-8 max-[900px]:gap-4 pt-5 border-t border-[#F59E0B]/35">
@@ -363,28 +447,33 @@ export const FeaturesPage: React.FC = () => {
       color: POSTER_COLORS.black
     },
 
-    // 1. Every macro
-    {
-      id: 'feature-macros',
-      component: (
-        <div className={`${FEATURE_INNER_BASE} bg-black text-[#F5EDDF] border-t border-[#F59E0B]/20`}>
-          <div
-            className="absolute right-[4vw] top-1/2 -translate-y-1/2 flex flex-col items-end pointer-events-none opacity-[0.05] select-none whitespace-nowrap z-[1]"
-            aria-hidden="true"
-            data-motion="giant-type"
-          >
-            <div className="font-display text-[clamp(4.5rem,11vw,9.5rem)] text-[#F5EDDF] leading-[0.88]">PROTEIN • FAT</div>
-            <div className="font-display text-[clamp(4.5rem,11vw,9.5rem)] text-transparent [-webkit-text-stroke:1.5px_#F59E0B] leading-[0.88]">
-              CARBS • FIBRE
+      // 1. Every macro
+      {
+        id: 'feature-macros',
+        component: (
+          <div className={`${FEATURE_INNER_BASE} bg-black text-[#F5EDDF] border-t border-[#F59E0B]/20`}>
+            <div
+              className="absolute right-[4vw] top-1/2 -translate-y-1/2 flex flex-col items-end pointer-events-none opacity-[0.05] select-none whitespace-nowrap z-[1]"
+              aria-hidden="true"
+              data-motion="giant-type"
+            >
+              <div className="font-display text-[clamp(4.5rem,11vw,9.5rem)] text-[#F5EDDF] leading-[0.88]">PROTEIN • FAT</div>
+              <div className="font-display text-[clamp(4.5rem,11vw,9.5rem)] text-transparent [-webkit-text-stroke:1.5px_#F59E0B] leading-[0.88]">
+                CARBS • FIBRE
+              </div>
             </div>
-          </div>
 
           <div className={CONTENT_GRID}>
             <div className={COPY_COL} data-motion="supporting-text">
-              <h2 className={GIANT_TITLE}>Every macro.</h2>
+              <h2 className={GIANT_TITLE}>
+                <MaskedWords
+                  text="Every macro."
+                  maskClassName="inline-block overflow-hidden align-bottom pb-[0.14em] -mb-[0.14em] pt-[0.04em] -mt-[0.04em]"
+                />
+              </h2>
               <h3 className={HEADLINE}>Clear calorie and macro tracking on every meal.</h3>
               <p className={BODY_COPY}>
-                Many food apps treat carbs as a single flat number and hide detailed breakdowns inside weekly recaps. MAXIII puts protein, carbs, fibre, and fat together right from your first log so you always know what you ate.
+                Many food apps treat carbs as a single flat number and hide detailed breakdowns inside weekly recaps. Maxiii puts protein, carbs, fibre, and fat together right from your first log so you always know what you ate.
               </p>
               <p className={BODY_COPY}>
                 Keeping dietary fibre alongside carbs makes it simple to tell whether your intake supports hard training, recovery, and fullness while you still have meals left in the day.
@@ -394,12 +483,6 @@ export const FeaturesPage: React.FC = () => {
                   <div className={SPEC_TITLE}>Carbs and fibre side by side</div>
                   <p className={SPEC_DESC}>
                     Track total carbs together with dietary fibre so vegetables and grains never confuse your energy numbers.
-                  </p>
-                </div>
-                <div className={SPEC_ITEM_INK}>
-                  <div className={SPEC_TITLE}>Everything visible upfront</div>
-                  <p className={SPEC_DESC}>
-                    Your remaining protein, carbs, fibre, and calories sit right on your Today screen instead of hiding behind extra menus.
                   </p>
                 </div>
               </div>
@@ -416,29 +499,34 @@ export const FeaturesPage: React.FC = () => {
           </div>
         </div>
       ),
-      color: POSTER_COLORS.black
-    },
+        color: POSTER_COLORS.black
+      },
 
-    // 2. Adaptive TDEE (Phone Left, Copy Right on Desktop)
-    {
-      id: 'feature-adaptive-tdee',
-      component: (
-        <div className={`${FEATURE_INNER_BASE} bg-black text-[#F5EDDF] border-t border-[#F59E0B]/20`}>
-          <div
-            className="absolute right-[4vw] top-1/2 -translate-y-1/2 flex flex-col items-end pointer-events-none opacity-[0.055] select-none whitespace-nowrap z-[1]"
-            aria-hidden="true"
-            data-motion="giant-type"
-          >
-            <div className="font-display text-[clamp(5rem,14vw,12rem)] text-[#F5EDDF] leading-[0.88]">ADAPTIVE</div>
-            <div className="font-display text-[clamp(5rem,14vw,12rem)] text-transparent [-webkit-text-stroke:2px_#F59E0B] leading-[0.88]">TDEE</div>
-          </div>
+      // 2. Adaptive TDEE (Phone Left, Copy Right on Desktop)
+      {
+        id: 'feature-adaptive-tdee',
+        component: (
+          <div className={`${FEATURE_INNER_BASE} bg-black text-[#F5EDDF] border-t border-[#F59E0B]/20`}>
+            <div
+              className="absolute right-[4vw] top-1/2 -translate-y-1/2 flex flex-col items-end pointer-events-none opacity-[0.055] select-none whitespace-nowrap z-[1]"
+              aria-hidden="true"
+              data-motion="giant-type"
+            >
+              <div className="font-display text-[clamp(5rem,14vw,12rem)] text-[#F5EDDF] leading-[0.88]">ADAPTIVE</div>
+              <div className="font-display text-[clamp(5rem,14vw,12rem)] text-transparent [-webkit-text-stroke:2px_#F59E0B] leading-[0.88]">TDEE</div>
+            </div>
 
           <div className={CONTENT_GRID}>
             <div className={COPY_COL_RIGHT} data-motion="supporting-text">
-              <h2 className={GIANT_TITLE}>Adaptive TDEE.</h2>
+              <h2 className={GIANT_TITLE}>
+                <MaskedWords
+                  text="Adaptive TDEE."
+                  maskClassName="inline-block overflow-hidden align-bottom pb-[0.14em] -mb-[0.14em] pt-[0.04em] -mt-[0.04em]"
+                />
+              </h2>
               <h3 className={HEADLINE}>Calorie targets that learn how your body responds.</h3>
               <p className={BODY_COPY}>
-                Two people with the same height, weight, and age rarely burn the same calories every day. Instead of leaving you stuck on a static formula, MAXIII looks at your food logs alongside your weight trend to find your true daily burn.
+                Two people with the same height, weight, and age rarely burn the same calories every day. Instead of leaving you stuck on a static formula, Maxiii looks at your food logs alongside your weight trend to find your true daily burn.
               </p>
               <p className={BODY_COPY}>
                 Because it reads progress across weeks, one salty meal or a tough training block never derails your plan. Your calorie target adjusts naturally for fat loss, maintenance, or lean muscle gain.
@@ -448,12 +536,6 @@ export const FeaturesPage: React.FC = () => {
                   <div className={SPEC_TITLE}>Updates as your routine changes</div>
                   <p className={SPEC_DESC}>
                     Moves steadily with shifts in training load, daily steps, and metabolism so your calorie target fits how active you are.
-                  </p>
-                </div>
-                <div className={SPEC_ITEM_DARK}>
-                  <div className={SPEC_TITLE}>Explainable statistics</div>
-                  <p className={SPEC_DESC}>
-                    Shows how confident your estimate is and explains why a calorie target moved so every change stays clear and predictable.
                   </p>
                 </div>
               </div>
@@ -470,25 +552,30 @@ export const FeaturesPage: React.FC = () => {
           </div>
         </div>
       ),
-      color: POSTER_COLORS.black
-    },
+        color: POSTER_COLORS.black
+      },
 
-    // 2. Home cooking
-    {
-      id: 'feature-home-cooking',
-      component: (
-        <div className={`${FEATURE_INNER_BASE} bg-black text-[#F5EDDF] border-t border-[#F59E0B]/20`}>
-          <div
-            className="absolute left-[4vw] bottom-[8%] pointer-events-none opacity-[0.05] select-none z-[1] whitespace-nowrap"
-            aria-hidden="true"
-            data-motion="giant-type"
-          >
-            <span className="font-serif italic text-[clamp(5.5rem,14vw,13rem)] text-[#F59E0B] leading-[0.9]">Home cooking.</span>
-          </div>
+      // 2. Home cooking
+      {
+        id: 'feature-home-cooking',
+        component: (
+          <div className={`${FEATURE_INNER_BASE} bg-black text-[#F5EDDF] border-t border-[#F59E0B]/20`}>
+            <div
+              className="absolute left-[4vw] bottom-[8%] pointer-events-none opacity-[0.05] select-none z-[1] whitespace-nowrap"
+              aria-hidden="true"
+              data-motion="giant-type"
+            >
+              <span className="font-serif italic text-[clamp(5.5rem,14vw,13rem)] text-[#F59E0B] leading-[0.9]">Home cooking.</span>
+            </div>
 
           <div className={CONTENT_GRID}>
             <div className={COPY_COL} data-motion="supporting-text">
-              <h2 className={GIANT_TITLE}>Home cooking.</h2>
+              <h2 className={GIANT_TITLE}>
+                <MaskedWords
+                  text="Home cooking."
+                  maskClassName="inline-block overflow-hidden align-bottom pb-[0.14em] -mb-[0.14em] pt-[0.04em] -mt-[0.04em]"
+                />
+              </h2>
               <h3 className={HEADLINE}>Log raw or cooked ingredients the way you prepare meals.</h3>
               <p className={BODY_COPY}>
                 Weigh your ingredients before cooking or after plating, with changes in cooked weight plus oil and ghee included.
@@ -497,19 +584,13 @@ export const FeaturesPage: React.FC = () => {
                 Boiling, simmering, and roasting change how much food weighs as dishes either lose moisture or soak up water.
               </p>
               <p className={BODY_COPY}>
-                MAXIII takes those cooking shifts into account along with the fats used in the pan, bringing your log closer to what actually lands on your plate.
+                Maxiii takes those cooking shifts into account along with the fats used in the pan, bringing your log closer to what actually lands on your plate.
               </p>
               <div className={SPEC_STACK}>
                 <div className={SPEC_ITEM_LIGHT}>
                   <div className={SPEC_TITLE}>Raw to cooked food tracking</div>
                   <p className={SPEC_DESC}>
                     Switch cleanly between dry prep weights and plated cooked portions across grains, meats, and everyday home dishes.
-                  </p>
-                </div>
-                <div className={SPEC_ITEM_LIGHT}>
-                  <div className={SPEC_TITLE}>Cooking oil and ghee included</div>
-                  <p className={SPEC_DESC}>
-                    Counts fats added during cooking across your portions so extra pan calories never get left off your log.
                   </p>
                 </div>
               </div>
@@ -526,113 +607,123 @@ export const FeaturesPage: React.FC = () => {
           </div>
         </div>
       ),
-      color: POSTER_COLORS.black
-    },
+        color: POSTER_COLORS.black
+      },
 
-    // 4. Barcode scanner (Phone Left, Copy Right on Desktop)
-    {
-      id: 'feature-scanner',
-      component: (
-        <div className={`${FEATURE_INNER_BASE} bg-black text-[#F5EDDF] border-t border-[#F59E0B]/20`}>
-          {/* Barcode scanner artwork aligned directly behind the Left column where the iOS mockup lands */}
-          <div
-            className="absolute inset-0 px-[clamp(24px,5vw,64px)] pointer-events-none flex items-center z-[1]"
-            aria-hidden="true"
-            data-motion="giant-type"
-          >
-            <div className="max-w-[1320px] mx-auto w-full grid grid-cols-2 gap-[clamp(36px,5.5vw,84px)] max-[900px]:grid-cols-1">
-              <div className="flex justify-center items-center">
-                <div className="relative w-[clamp(260px,26vw,360px)] h-[112vh] opacity-[0.14] text-[#F59E0B]">
-                  <span className="absolute left-0 right-0 h-1 bg-[#F5EDDF] shadow-[0_0_15px_3px_#F5EDDF,0_0_35px_8px_#F59E0B] z-[2] animate-[sweepAnim_3.2s_ease-in-out_infinite_alternate]" />
-                  <svg viewBox="0 0 320 800" preserveAspectRatio="none" className="w-full h-full">
-                    <rect x="0" y="0" width="8" height="800" fill="currentColor" />
-                    <rect x="14" y="0" width="4" height="800" fill="currentColor" />
-                    <rect x="24" y="0" width="14" height="800" fill="currentColor" />
-                    <rect x="44" y="0" width="6" height="800" fill="currentColor" />
-                    <rect x="56" y="0" width="16" height="800" fill="currentColor" />
-                    <rect x="78" y="0" width="8" height="800" fill="currentColor" />
-                    <rect x="92" y="0" width="6" height="800" fill="currentColor" />
-                    <rect x="104" y="0" width="12" height="800" fill="currentColor" />
-                    <rect x="124" y="0" width="18" height="800" fill="currentColor" />
-                    <rect x="148" y="0" width="6" height="800" fill="currentColor" />
-                    <rect x="160" y="0" width="10" height="800" fill="currentColor" />
-                    <rect x="176" y="0" width="16" height="800" fill="currentColor" />
-                    <rect x="198" y="0" width="4" height="800" fill="currentColor" />
-                    <rect x="208" y="0" width="14" height="800" fill="currentColor" />
-                    <rect x="228" y="0" width="8" height="800" fill="currentColor" />
-                    <rect x="242" y="0" width="16" height="800" fill="currentColor" />
-                    <rect x="264" y="0" width="6" height="800" fill="currentColor" />
-                    <rect x="276" y="0" width="18" height="800" fill="currentColor" />
-                    <rect x="300" y="0" width="10" height="800" fill="currentColor" />
-                  </svg>
+      // 4. Barcode scanner (Phone Left, Copy Right on Desktop)
+      {
+        id: 'feature-scanner',
+        component: (
+          <div className={`${FEATURE_INNER_BASE} bg-black text-[#F5EDDF] border-t border-[#F59E0B]/20`}>
+            {/* Barcode scanner artwork aligned directly behind the Left column where the iOS mockup lands */}
+            <div
+              className="absolute inset-0 px-[clamp(24px,5vw,64px)] pointer-events-none flex items-center z-[1]"
+              aria-hidden="true"
+              data-motion="giant-type"
+            >
+              <div className="max-w-[1320px] mx-auto w-full grid grid-cols-2 gap-[clamp(36px,5.5vw,84px)] max-[900px]:grid-cols-1">
+                <div className="flex justify-center items-center">
+                  <div className="relative w-[clamp(260px,26vw,360px)] h-[112vh] opacity-[0.14] text-[#F59E0B]">
+                    <span className="absolute left-0 right-0 h-1 bg-[#F5EDDF] shadow-[0_0_15px_3px_#F5EDDF,0_0_35px_8px_#F59E0B] z-[2] animate-[sweepAnim_3.2s_ease-in-out_infinite_alternate]" />
+                    <svg viewBox="0 0 320 800" preserveAspectRatio="none" className="w-full h-full">
+                      <rect x="0" y="0" width="8" height="800" fill="currentColor" />
+                      <rect x="14" y="0" width="4" height="800" fill="currentColor" />
+                      <rect x="24" y="0" width="14" height="800" fill="currentColor" />
+                      <rect x="44" y="0" width="6" height="800" fill="currentColor" />
+                      <rect x="56" y="0" width="16" height="800" fill="currentColor" />
+                      <rect x="78" y="0" width="8" height="800" fill="currentColor" />
+                      <rect x="92" y="0" width="6" height="800" fill="currentColor" />
+                      <rect x="104" y="0" width="12" height="800" fill="currentColor" />
+                      <rect x="124" y="0" width="18" height="800" fill="currentColor" />
+                      <rect x="148" y="0" width="6" height="800" fill="currentColor" />
+                      <rect x="160" y="0" width="10" height="800" fill="currentColor" />
+                      <rect x="176" y="0" width="16" height="800" fill="currentColor" />
+                      <rect x="198" y="0" width="4" height="800" fill="currentColor" />
+                      <rect x="208" y="0" width="14" height="800" fill="currentColor" />
+                      <rect x="228" y="0" width="8" height="800" fill="currentColor" />
+                      <rect x="242" y="0" width="16" height="800" fill="currentColor" />
+                      <rect x="264" y="0" width="6" height="800" fill="currentColor" />
+                      <rect x="276" y="0" width="18" height="800" fill="currentColor" />
+                      <rect x="300" y="0" width="10" height="800" fill="currentColor" />
+                    </svg>
+                  </div>
                 </div>
-              </div>
-              <div className="max-[900px]:hidden" />
-            </div>
-          </div>
-
-          <div className={CONTENT_GRID}>
-            <div className={COPY_COL_RIGHT} data-motion="supporting-text">
-              <h2 className={GIANT_TITLE}>Barcode scanner.</h2>
-              <h3 className={HEADLINE}>Scan packaged foods without slow manual typing.</h3>
-              <p className={BODY_COPY}>
-                Packaged snacks, dairy tubs, protein powder, and pantry staples should never slow down your day. Point your camera at a product barcode to pull label calories, protein, carbs, fibre, and fat straight into your meal.
-              </p>
-              <p className={BODY_COPY}>
-                Once an item appears, adjust the exact grams, scoops, or portions you had so packaged snacks fit cleanly alongside your everyday cooked food.
-              </p>
-              <div className={SPEC_STACK}>
-                <div className={SPEC_ITEM_INK}>
-                  <div className={SPEC_TITLE}>Quick label import and portion scaling</div>
-                  <p className={SPEC_DESC}>
-                    Brings printed nutrition labels straight into your log and updates automatically for partial scoops, drinks, or measured grams.
-                  </p>
-                </div>
-                <div className={SPEC_ITEM_INK}>
-                  <div className={SPEC_TITLE}>Ready beside home meals</div>
-                  <p className={SPEC_DESC}>
-                    Keeps your daily supplements and fridge staples easy to repeat so mornings and quick snacks take almost no effort.
-                  </p>
-                </div>
+                <div className="max-[900px]:hidden" />
               </div>
             </div>
-            <div className={PHONE_COL_LEFT} data-motion="phone">
-              <DeviceFrame3D
-                screenSrc={homeFoodScreenshot}
-                screenSrcWebp={homeFoodScreenshotWebp}
-                label="Barcode scanner"
-                sublabel="Packaged food capture"
-                tiltIntensity={14}
-              />
+
+            <div className={CONTENT_GRID}>
+              <div className={COPY_COL_RIGHT} data-motion="supporting-text">
+                <h2 className={GIANT_TITLE}>
+                  <MaskedWords
+                    text="Barcode scanner."
+                    maskClassName="inline-block overflow-hidden align-bottom pb-[0.14em] -mb-[0.14em] pt-[0.04em] -mt-[0.04em]"
+                  />
+                </h2>
+                <h3 className={HEADLINE}>Scan packaged foods without slow manual typing.</h3>
+                <p className={BODY_COPY}>
+                  Packaged snacks, dairy tubs, protein powder, and pantry staples should never slow down your day. Point your camera at a product barcode to pull label calories, protein, carbs, fibre, and fat straight into your meal.
+                </p>
+                <p className={BODY_COPY}>
+                  Once an item appears, adjust the exact grams, scoops, or portions you had so packaged snacks fit cleanly alongside your everyday cooked food.
+                </p>
+                <div className={SPEC_STACK}>
+                  <div className={SPEC_ITEM_INK}>
+                    <div className={SPEC_TITLE}>Quick label import and portion scaling</div>
+                    <p className={SPEC_DESC}>
+                      Brings printed nutrition labels straight into your log and updates automatically for partial scoops, drinks, or measured grams.
+                    </p>
+                  </div>
+                  <div className={SPEC_ITEM_INK}>
+                    <div className={SPEC_TITLE}>Ready beside home meals</div>
+                    <p className={SPEC_DESC}>
+                      Keeps your daily supplements and fridge staples easy to repeat so mornings and quick snacks take almost no effort.
+                    </p>
+                  </div>
+                </div>
+              </div>
+              <div className={PHONE_COL_LEFT} data-motion="phone">
+                <DeviceFrame3D
+                  screenSrc={homeFoodScreenshot}
+                  screenSrcWebp={homeFoodScreenshotWebp}
+                  label="Barcode scanner"
+                  sublabel="Packaged food capture"
+                  tiltIntensity={14}
+                />
+              </div>
             </div>
           </div>
-        </div>
-      ),
-      color: POSTER_COLORS.black
-    },
+        ),
+        color: POSTER_COLORS.black
+      },
 
-    // 5. Customisation
-    {
-      id: 'feature-customisation',
-      component: (
-        <div className={`${FEATURE_INNER_BASE} bg-black text-[#F5EDDF] border-t border-[#F59E0B]/20`}>
-          <div
-            className="absolute left-[4vw] top-1/2 -translate-y-1/2 flex flex-col justify-center items-start pointer-events-none opacity-[0.055] select-none z-[1]"
-            aria-hidden="true"
-            data-motion="giant-type"
-          >
-            <span className="font-display text-[clamp(5.5rem,16vw,14rem)] leading-[0.84] text-[#F5EDDF]">YOUR</span>
-            <span className="font-display text-[clamp(5.5rem,16vw,14rem)] leading-[0.84] text-transparent [-webkit-text-stroke:2px_#F59E0B]">
-              RHYTHM
-            </span>
-          </div>
+      // 5. Customisation
+      {
+        id: 'feature-customisation',
+        component: (
+          <div className={`${FEATURE_INNER_BASE} bg-black text-[#F5EDDF] border-t border-[#F59E0B]/20`}>
+            <div
+              className="absolute left-[4vw] top-1/2 -translate-y-1/2 flex flex-col justify-center items-start pointer-events-none opacity-[0.055] select-none z-[1]"
+              aria-hidden="true"
+              data-motion="giant-type"
+            >
+              <span className="font-display text-[clamp(5.5rem,16vw,14rem)] leading-[0.84] text-[#F5EDDF]">YOUR</span>
+              <span className="font-display text-[clamp(5.5rem,16vw,14rem)] leading-[0.84] text-transparent [-webkit-text-stroke:2px_#F59E0B]">
+                RHYTHM
+              </span>
+            </div>
 
           <div className={CONTENT_GRID}>
             <div className={COPY_COL} data-motion="supporting-text">
-              <h2 className={GIANT_TITLE}>Customisation.</h2>
+              <h2 className={GIANT_TITLE}>
+                <MaskedWords
+                  text="Customisation."
+                  maskClassName="inline-block overflow-hidden align-bottom pb-[0.14em] -mb-[0.14em] pt-[0.04em] -mt-[0.04em]"
+                />
+              </h2>
               <h3 className={HEADLINE}>Personalised nutrition goals shaped around your week.</h3>
               <p className={BODY_COPY}>
-                Not everyone eats three standard meals at fixed hours. Set up MAXIII around early morning training, custom eating windows, or meals before and after lifting so the layout fits your real schedule.
+                Not everyone eats three standard meals at fixed hours. Set up Maxiii around early morning training, custom eating windows, or meals before and after lifting so the layout fits your real schedule.
               </p>
               <p className={BODY_COPY}>
                 Adjust daily macro targets for heavy workout days versus rest days, rename meal slots to match your routine, and highlight the numbers you care about most.
@@ -642,12 +733,6 @@ export const FeaturesPage: React.FC = () => {
                   <div className={SPEC_TITLE}>Training and rest day targets</div>
                   <p className={SPEC_DESC}>
                     Set higher carb and calorie goals for harder gym sessions while keeping lighter rest days simple and balanced.
-                  </p>
-                </div>
-                <div className={SPEC_ITEM_LIGHT}>
-                  <div className={SPEC_TITLE}>Personalised goals and meal slots</div>
-                  <p className={SPEC_DESC}>
-                    Name your meals, arrange your daily sections, and follow targets built around fat loss, maintenance, or steady muscle gain.
                   </p>
                 </div>
               </div>
@@ -664,30 +749,35 @@ export const FeaturesPage: React.FC = () => {
           </div>
         </div>
       ),
-      color: POSTER_COLORS.black
-    },
+        color: POSTER_COLORS.black
+      },
 
-    // 6. Weight and progress (Phone Left, Copy Right on Desktop)
-    {
-      id: 'feature-floor',
-      component: (
-        <div className={`${FEATURE_INNER_BASE} bg-black text-[#F5EDDF] border-t border-[#F59E0B]/20`}>
-          <div
-            className="absolute right-[4vw] top-1/2 -translate-y-1/2 flex flex-col items-end pointer-events-none opacity-[0.055] select-none whitespace-nowrap z-[1]"
-            aria-hidden="true"
-            data-motion="giant-type"
-          >
-            <div className="font-display text-[clamp(4.5rem,14vw,12rem)] text-[#F5EDDF] leading-[0.9]">REAL</div>
-            <div className="font-display text-[clamp(4.5rem,14vw,12rem)] text-transparent [-webkit-text-stroke:2px_#F59E0B] leading-[0.9]">PROGRESS</div>
-            <div className="font-display text-[clamp(4.5rem,14vw,12rem)] text-[#F5EDDF] leading-[0.9]">TRENDS</div>
-          </div>
+      // 6. Weight and progress (Phone Left, Copy Right on Desktop)
+      {
+        id: 'feature-floor',
+        component: (
+          <div className={`${FEATURE_INNER_BASE} bg-black text-[#F5EDDF] border-t border-[#F59E0B]/20`}>
+            <div
+              className="absolute right-[4vw] top-1/2 -translate-y-1/2 flex flex-col items-end pointer-events-none opacity-[0.055] select-none whitespace-nowrap z-[1]"
+              aria-hidden="true"
+              data-motion="giant-type"
+            >
+              <div className="font-display text-[clamp(4.5rem,14vw,12rem)] text-[#F5EDDF] leading-[0.9]">REAL</div>
+              <div className="font-display text-[clamp(4.5rem,14vw,12rem)] text-transparent [-webkit-text-stroke:2px_#F59E0B] leading-[0.9]">PROGRESS</div>
+              <div className="font-display text-[clamp(4.5rem,14vw,12rem)] text-[#F5EDDF] leading-[0.9]">TRENDS</div>
+            </div>
 
           <div className={CONTENT_GRID}>
             <div className={COPY_COL_RIGHT} data-motion="supporting-text">
-              <h2 className={GIANT_TITLE}>Weight and progress.</h2>
+              <h2 className={GIANT_TITLE}>
+                <MaskedWords
+                  text="Weight and progress."
+                  maskClassName="inline-block overflow-hidden align-bottom pb-[0.14em] -mb-[0.14em] pt-[0.04em] -mt-[0.04em]"
+                />
+              </h2>
               <h3 className={HEADLINE}>See real progress instead of stressing over daily scale jumps.</h3>
               <p className={BODY_COPY}>
-                Stepping on the scale every morning can feel frustrating when normal water shifts hide steady fat loss or muscle growth. MAXIII turns your daily weigh ins into a smooth trend line right alongside your logged meals.
+                Stepping on the scale every morning can feel frustrating when normal water shifts hide steady fat loss or muscle growth. Maxiii turns your daily weigh ins into a smooth trend line right alongside your logged meals.
               </p>
               <p className={BODY_COPY}>
                 Open your analytics view anytime to compare weekly calorie averages, protein habits, and body weight direction together. Seeing steady progress over weeks helps you stay confident and trust the work you put in.
@@ -697,12 +787,6 @@ export const FeaturesPage: React.FC = () => {
                   <div className={SPEC_TITLE}>Smoothed weight trend lines</div>
                   <p className={SPEC_DESC}>
                     Separates normal daily swings caused by hydration, salt, or tough training from genuine progress across weeks.
-                  </p>
-                </div>
-                <div className={SPEC_ITEM_DARK}>
-                  <div className={SPEC_TITLE}>Calories, protein, and streaks together</div>
-                  <p className={SPEC_DESC}>
-                    Compare weekly nutrition averages beside your logging streak so you always know if habits match your goals.
                   </p>
                 </div>
               </div>
@@ -719,61 +803,61 @@ export const FeaturesPage: React.FC = () => {
           </div>
         </div>
       ),
-      color: POSTER_COLORS.black
-    },
+        color: POSTER_COLORS.black
+      },
 
-    // 7. Closing poster
-    {
-      id: 'feature-closing',
-      component: (
-        <div
-          className={`${FEATURE_INNER_BASE} bg-black text-[#F5EDDF] border-t border-[#F59E0B]/20 text-center items-center max-[900px]:!h-svh max-[900px]:!p-0 max-[900px]:!justify-center`}
-        >
+      // 7. Closing poster
+      {
+        id: 'feature-closing',
+        component: (
           <div
-            className="absolute inset-0 flex justify-center items-center overflow-hidden pointer-events-none select-none"
-            data-motion="giant-type"
+            className={`${FEATURE_INNER_BASE} bg-black text-[#F5EDDF] border-t border-[#F59E0B]/20 text-center items-center max-[900px]:!h-svh max-[900px]:!p-0 max-[900px]:!justify-center`}
           >
-            <div className="flex flex-col items-center will-change-transform animate-[loopTopToBottom_22s_linear_infinite] motion-reduce:animate-none motion-reduce:transform-none">
-              {[0, 1].map((halfIdx) => (
-                <div key={halfIdx} className="flex flex-col items-center gap-[clamp(14px,2.5vh,28px)] max-md:gap-4 py-[clamp(7px,1.25vh,14px)] max-md:py-2 px-0">
-                  {[0, 1].map((seqIdx) => (
-                    <React.Fragment key={seqIdx}>
-                      {CLOSING_FEATURES.map((item) => (
-                        <div
-                          key={`${halfIdx}-${seqIdx}-${item.text}`}
-                          className={
-                            item.outline
-                              ? 'font-display text-[clamp(2.8rem,7.5vw,6.5rem)] max-md:text-[clamp(2rem,8vw,3.4rem)] leading-[0.92] text-transparent [-webkit-text-stroke:2.5px_#F59E0B] max-md:[-webkit-text-stroke-width:1.5px] uppercase tracking-[-0.02em] whitespace-nowrap'
-                              : 'font-display text-[clamp(2.8rem,7.5vw,6.5rem)] max-md:text-[clamp(2rem,8vw,3.4rem)] leading-[0.92] text-[#F5EDDF] uppercase tracking-[-0.02em] whitespace-nowrap'
-                          }
-                        >
-                          {item.text}
-                        </div>
-                      ))}
-                    </React.Fragment>
-                  ))}
-                </div>
-              ))}
+            <div
+              className="absolute inset-0 flex justify-center items-center overflow-hidden pointer-events-none select-none"
+              data-motion="giant-type"
+            >
+              <div className="flex flex-col items-center will-change-transform animate-[loopTopToBottom_22s_linear_infinite] motion-reduce:animate-none motion-reduce:transform-none">
+                {[0, 1].map((halfIdx) => (
+                  <div key={halfIdx} className="flex flex-col items-center gap-[clamp(14px,2.5vh,28px)] max-md:gap-4 py-[clamp(7px,1.25vh,14px)] max-md:py-2 px-0">
+                    {[0, 1].map((seqIdx) => (
+                      <React.Fragment key={seqIdx}>
+                        {CLOSING_FEATURES.map((item) => (
+                          <div
+                            key={`${halfIdx}-${seqIdx}-${item.text}`}
+                            className={
+                              item.outline
+                                ? 'font-display text-[clamp(2.8rem,7.5vw,6.5rem)] max-md:text-[clamp(2rem,8vw,3.4rem)] leading-[0.92] text-transparent [-webkit-text-stroke:2.5px_#F59E0B] max-md:[-webkit-text-stroke-width:1.5px] uppercase tracking-[-0.02em] whitespace-nowrap'
+                                : 'font-display text-[clamp(2.8rem,7.5vw,6.5rem)] max-md:text-[clamp(2rem,8vw,3.4rem)] leading-[0.92] text-[#F5EDDF] uppercase tracking-[-0.02em] whitespace-nowrap'
+                            }
+                          >
+                            {item.text}
+                          </div>
+                        ))}
+                      </React.Fragment>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div
+              className="absolute bottom-[clamp(32px,6vh,60px)] max-md:bottom-6 inset-x-0 flex justify-center px-6 z-10"
+              data-motion="supporting-text"
+            >
+              <MagneticButton
+                to="/join"
+                className="!bg-[#F59E0B] !text-black !border-[#F5EDDF] !shadow-[4px_4px_0px_#F5EDDF] hover:!bg-[#F59E0B]/90 hover:!shadow-[6px_6px_0px_#F5EDDF] active:!shadow-[2px_2px_0px_#F5EDDF]"
+              >
+                Join the waitlist
+              </MagneticButton>
             </div>
           </div>
-
-          <div
-            className="absolute bottom-[clamp(32px,6vh,60px)] max-md:bottom-6 left-1/2 -translate-x-1/2 z-10"
-            data-motion="supporting-text"
-          >
-            <MagneticButton
-              to="/join"
-              className="!bg-[#F59E0B] !text-black !border-[#F5EDDF] !shadow-[4px_4px_0px_#F5EDDF] hover:!bg-[#F59E0B]/90 hover:!shadow-[6px_6px_0px_#F5EDDF] active:!shadow-[2px_2px_0px_#F5EDDF]"
-            >
-              Join the waitlist
-            </MagneticButton>
-          </div>
-        </div>
-      ),
-      color: POSTER_COLORS.black
-    }
-  ],
-  []);
+        ),
+        color: POSTER_COLORS.black
+      }
+    ],
+    []);
 
   return (
     <main ref={mainRef} className="w-full overflow-x-clip bg-black text-[#F5EDDF]">

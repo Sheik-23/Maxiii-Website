@@ -1,10 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { prefersReducedMotion } from '../../motion/tokens';
 import { DeviceFrame3D } from '../../components/Device/DeviceFrame3D';
 import macroScreenshot from '../../assets/screenshots/IMG_1352.PNG';
 import macroScreenshotWebp from '../../assets/screenshots/IMG_1352.webp';
+import { MaskedWords, animateMaskedWords } from '../../components/Motion/TextTransitions';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -20,60 +21,129 @@ const HALF_REPEAT_COUNT = 8;
 export const MacrosScene: React.FC = () => {
   const containerRef = useRef<HTMLElement>(null);
   const headerRef = useRef<HTMLElement>(null);
+  const footerRef = useRef<HTMLElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const copyRef = useRef<HTMLParagraphElement>(null);
   const [isInView, setIsInView] = useState(true);
 
-  useEffect(() => {
-    if (prefersReducedMotion() || !containerRef.current) return;
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
 
-    const ctx = gsap.context(() => {
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: containerRef.current,
-          start: 'top 74%',
-          once: true
-        }
-      });
-
-      if (headerRef.current) {
-        tl.fromTo(
-          headerRef.current,
-          { y: -16, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.7, ease: 'power3.out' },
-          0
-        );
-      }
-
-      if (titleRef.current) {
-        tl.fromTo(
-          titleRef.current,
-          { clipPath: 'inset(-10% 100% -10% 0%)', x: -20, opacity: 0 },
-          { clipPath: 'inset(-10% -5% -10% 0%)', x: 0, opacity: 1, duration: 0.95, ease: 'power4.out' },
-          0.12
-        );
-      }
-
-      if (copyRef.current) {
-        tl.fromTo(
-          copyRef.current,
-          { y: 24, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.8, ease: 'power3.out' },
-          0.26
-        );
-      }
-    }, containerRef);
-
-    const observer = new IntersectionObserver(
+    const viewObserver = new IntersectionObserver(
       ([entry]) => {
         setIsInView(entry.isIntersecting);
       },
       { threshold: 0.05 }
     );
+    viewObserver.observe(container);
 
-    observer.observe(containerRef.current);
+    if (prefersReducedMotion()) {
+      return () => viewObserver.disconnect();
+    }
+
+    let hasPlayedHeader = false;
+    let hasPlayedFooter = false;
+    let headerObserver: IntersectionObserver | null = null;
+    let footerObserver: IntersectionObserver | null = null;
+
+    const ctx = gsap.context(() => {
+      const headerWords = headerRef.current?.querySelectorAll('.js-mt-word');
+      const headerRule = headerRef.current?.querySelector('.js-macros-header-rule');
+      const titleWords = titleRef.current?.querySelectorAll('.js-mt-word');
+
+      if (headerWords && headerWords.length > 0) {
+        gsap.set(headerWords, { yPercent: 115, rotateX: -36, opacity: 0, transformOrigin: '50% 100%' });
+      }
+      if (headerRule) gsap.set(headerRule, { scaleX: 0 });
+      if (titleWords && titleWords.length > 0) {
+        gsap.set(titleWords, { yPercent: 118, rotateX: -34, skewY: 2.6, opacity: 0, transformOrigin: '50% 100%' });
+      }
+      if (copyRef.current) gsap.set(copyRef.current, { y: 24, opacity: 0 });
+
+      const playHeader = () => {
+        if (hasPlayedHeader) return;
+        hasPlayedHeader = true;
+        headerObserver?.disconnect();
+
+        const tl = gsap.timeline();
+        if (headerRef.current) {
+          animateMaskedWords(headerRef.current, tl, 0, {
+            duration: 0.78,
+            stagger: 0.07,
+            yPercent: 115,
+            rotateX: -36,
+            skewY: 1.5,
+            rotateZ: 0
+          });
+          if (headerRule) {
+            tl.to(headerRule, { scaleX: 1, duration: 0.85, ease: 'power4.out' }, 0.06);
+          }
+        }
+      };
+
+      const playFooter = () => {
+        if (hasPlayedFooter) return;
+        hasPlayedFooter = true;
+        footerObserver?.disconnect();
+
+        const tl = gsap.timeline();
+        if (titleRef.current) {
+          animateMaskedWords(titleRef.current, tl, 0, {
+            duration: 0.9,
+            stagger: 0.048,
+            yPercent: 118,
+            rotateX: -34,
+            skewY: 2.6,
+            rotateZ: 0.7
+          });
+        }
+        if (copyRef.current) {
+          tl.to(copyRef.current, { y: 0, opacity: 1, duration: 0.8, ease: 'power3.out' }, 0.16);
+        }
+      };
+
+      if (headerRef.current) {
+        ScrollTrigger.create({
+          trigger: headerRef.current,
+          start: 'top 88%',
+          once: true,
+          onEnter: playHeader,
+          onEnterBack: playHeader
+        });
+
+        headerObserver = new IntersectionObserver(
+          ([entry]) => {
+            if (entry.isIntersecting) playHeader();
+          },
+          { rootMargin: '0px 0px -10% 0px', threshold: 0.2 }
+        );
+        headerObserver.observe(headerRef.current);
+      }
+
+      if (footerRef.current) {
+        ScrollTrigger.create({
+          trigger: footerRef.current,
+          start: 'top 92%',
+          once: true,
+          onEnter: playFooter,
+          onEnterBack: playFooter
+        });
+
+        footerObserver = new IntersectionObserver(
+          ([entry]) => {
+            if (entry.isIntersecting) playFooter();
+          },
+          { rootMargin: '0px 0px -4% 0px', threshold: 0.15 }
+        );
+        footerObserver.observe(footerRef.current);
+      }
+    }, containerRef);
+
     return () => {
-      observer.disconnect();
+      viewObserver.disconnect();
+      headerObserver?.disconnect();
+      footerObserver?.disconnect();
       ctx.revert();
     };
   }, []);
@@ -86,10 +156,17 @@ export const MacrosScene: React.FC = () => {
       className="relative w-full h-svh min-h-svh max-[860px]:h-auto bg-[#F5EDDF] text-[#111114] flex flex-col justify-between pt-[calc(74px+env(safe-area-inset-top))] px-0 pb-[calc(20px+env(safe-area-inset-bottom))] max-[860px]:pt-[calc(74px+env(safe-area-inset-top))] max-[860px]:pb-[calc(32px+env(safe-area-inset-bottom))] max-[860px]:gap-5 overflow-hidden box-border"
       aria-label="Macro Tracking Poster"
     >
-      <header ref={headerRef} className="shrink-0 px-10 pb-3 max-[860px]:px-5 flex justify-between items-baseline gap-4 border-b-2 border-[#111114]/20 mb-0 relative z-10">
+      <header ref={headerRef} className="shrink-0 px-10 pb-3 max-[860px]:px-5 flex justify-between items-baseline gap-4 mb-0 relative z-10 [perspective:1000px]">
         <span className="font-display text-[clamp(1.6rem,2.5vw,2.2rem)] uppercase tracking-[0.02em] leading-none text-[#111114]">
-          COMPLETE MACROS
+          <MaskedWords
+            text="COMPLETE MACROS"
+            maskClassName="inline-block overflow-hidden align-bottom pb-[0.1em] -mb-[0.1em] pt-[0.04em] -mt-[0.04em]"
+          />
         </span>
+        <span
+          className="js-macros-header-rule absolute bottom-0 left-10 right-10 max-[860px]:left-5 max-[860px]:right-5 h-[2px] bg-[#111114]/20 origin-left"
+          aria-hidden="true"
+        />
       </header>
 
       <div className="relative flex-1 min-h-0 flex items-center justify-center w-full overflow-hidden max-[860px]:flex-none max-[860px]:py-2">
@@ -141,9 +218,9 @@ export const MacrosScene: React.FC = () => {
         </div>
       </div>
 
-      <footer className="shrink-0 pt-4 px-10 max-[860px]:pt-[18px] max-[860px]:px-5 grid grid-cols-2 max-[860px]:grid-cols-1 gap-9 max-[860px]:gap-[14px] border-t-2 border-[#111114]/20 items-end relative z-10">
-        <h2 ref={titleRef} className="font-serif italic text-[clamp(1.85rem,3.6vw,3.1rem)] max-[860px]:text-[clamp(1.75rem,7vw,2.3rem)] leading-[1.06] tracking-[-0.01em] text-[#111114] m-0">
-          "Every macro, from the first log."
+      <footer ref={footerRef} className="shrink-0 pt-4 px-10 max-[860px]:pt-[18px] max-[860px]:px-5 grid grid-cols-2 max-[860px]:grid-cols-1 gap-9 max-[860px]:gap-[14px] border-t-2 border-[#111114]/20 items-end relative z-10">
+        <h2 ref={titleRef} className="font-serif italic text-[clamp(1.85rem,3.6vw,3.1rem)] max-[860px]:text-[clamp(1.75rem,7vw,2.3rem)] leading-[1.06] tracking-[-0.01em] text-[#111114] m-0 [perspective:1000px]">
+          <MaskedWords text={'"Every macro, from the first log."'} />
         </h2>
         <p ref={copyRef} className="font-serif text-[clamp(1.05rem,1.45vw,1.25rem)] max-[860px]:text-[1.05rem] leading-[1.48] text-[#111114]/85 m-0">
           Protein, carbohydrates, fibre and fat are tracked on every meal, with nothing hidden in a separate report.

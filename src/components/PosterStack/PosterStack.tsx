@@ -2,6 +2,12 @@ import React, { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { prefersReducedMotion } from '../../motion/tokens';
+import {
+  cancelScrollLock,
+  isScrollLocked,
+  isScrollLockSuppressed,
+  lockScrollForDuration
+} from '../../hooks/useLenis';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -9,6 +15,7 @@ export interface PosterItem {
   id: string;
   component: React.ReactNode;
   color: string;
+  skipScrollLock?: boolean;
 }
 
 interface PosterStackProps {
@@ -103,8 +110,128 @@ export const PosterStack: React.FC<PosterStackProps> = ({ posters, className = '
     };
   }, [posters]);
 
+  // Lock each non-hero poster page (idx >= 1) flush at top: 0 for 0.45 seconds when scrolling down (desktop fine-pointer only)
+  useEffect(() => {
+    if (prefersReducedMotion() || !containerRef.current || posters.length < 2) return;
+
+    const desktopQuery = window.matchMedia('(min-width: 901px) and (pointer: fine)');
+    const container = containerRef.current;
+    let lastY = window.scrollY;
+    let recentLockedIdx: number | null = null;
+    let recentLockedY = 0;
+    let isDraggingScrollbar = false;
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.clientX >= document.documentElement.clientWidth) {
+        isDraggingScrollbar = true;
+      }
+    };
+
+    const onPointerUp = () => {
+      if (isDraggingScrollbar) {
+        isDraggingScrollbar = false;
+        lastY = window.scrollY;
+      }
+    };
+
+    let cachedTops: number[] = [];
+
+    const computePosterTops = (): number[] => {
+      const stackTop = container.getBoundingClientRect().top + window.scrollY;
+      const tops: number[] = [];
+      let offset = 0;
+      for (let i = 0; i < posters.length; i++) {
+        tops.push(Math.round(stackTop + offset));
+        offset += sectionRefs.current[i]?.offsetHeight ?? 0;
+      }
+      cachedTops = tops;
+      return tops;
+    };
+
+    computePosterTops();
+
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => computePosterTops()) : null;
+    resizeObserver?.observe(container);
+
+    const handleScroll = () => {
+      const currY = window.scrollY;
+
+      if (!desktopQuery.matches || isDraggingScrollbar || isScrollLocked() || isScrollLockSuppressed()) {
+        lastY = currY;
+        return;
+      }
+
+      const prevY = lastY;
+      lastY = currY;
+
+      // Never hold when scrolling up (only lock on downward scroll)
+      if (currY <= prevY) {
+        if (recentLockedIdx !== null && Math.abs(currY - recentLockedY) > 160) {
+          recentLockedIdx = null;
+        }
+        return;
+      }
+
+      const tops = cachedTops.length === posters.length ? cachedTops : computePosterTops();
+
+      if (recentLockedIdx !== null && Math.abs(currY - recentLockedY) > 160) {
+        recentLockedIdx = null;
+      }
+
+      let matchedIdx = -1;
+
+      // Scrolling down: find first non-hero poster boundary crossed (skipping Join/opted-out posters)
+      for (let i = 1; i < tops.length; i++) {
+        if (posters[i]?.skipScrollLock || posters[i]?.id === 'join') {
+          continue;
+        }
+        const topY = tops[i];
+        if (prevY < topY - 2 && currY >= topY - 2) {
+          if (recentLockedIdx === i && Math.abs(currY - recentLockedY) <= 160) {
+            continue;
+          }
+          matchedIdx = i;
+          break;
+        }
+      }
+
+      if (matchedIdx >= 1) {
+        const lockY = tops[matchedIdx];
+        recentLockedIdx = matchedIdx;
+        recentLockedY = lockY;
+        lastY = lockY;
+        lockScrollForDuration(lockY, 450, () => {
+          lastY = window.scrollY;
+        });
+      }
+    };
+
+    const handleMediaChange = (e: MediaQueryListEvent) => {
+      if (!e.matches) {
+        cancelScrollLock();
+      }
+      lastY = window.scrollY;
+    };
+
+    desktopQuery.addEventListener('change', handleMediaChange);
+    window.addEventListener('resize', computePosterTops, { passive: true });
+    window.addEventListener('pointerdown', onPointerDown, { capture: true, passive: true });
+    window.addEventListener('pointerup', onPointerUp, { capture: true, passive: true });
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      resizeObserver?.disconnect();
+      desktopQuery.removeEventListener('change', handleMediaChange);
+      window.removeEventListener('resize', computePosterTops);
+      window.removeEventListener('pointerdown', onPointerDown, { capture: true });
+      window.removeEventListener('pointerup', onPointerUp, { capture: true });
+      window.removeEventListener('scroll', handleScroll);
+      cancelScrollLock();
+    };
+  }, [posters]);
+
   return (
-    <div ref={containerRef} className={`relative w-full overflow-visible ${className}`}>
+    <div ref={containerRef} data-poster-stack="true" className={`relative w-full overflow-visible ${className}`}>
       {posters.map((poster, idx) => (
         <section
           key={poster.id}

@@ -1,6 +1,9 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { prefersReducedMotion } from '../../motion/tokens';
+
+gsap.registerPlugin(ScrollTrigger);
 
 const BARCODE_BARS = [
   { x: 0, w: 8 },
@@ -29,11 +32,79 @@ const BARCODE_BARS = [
 export const BarcodeScannerScene: React.FC = () => {
   const containerRef = useRef<HTMLElement>(null);
   const laserRef = useRef<HTMLDivElement>(null);
+  const headlineRef = useRef<HTMLHeadingElement>(null);
+  const copyRef = useRef<HTMLParagraphElement>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const container = containerRef.current;
     const laser = laserRef.current;
     if (!container || !laser || prefersReducedMotion()) return;
+
+    let hasPlayed = false;
+    let revealObserver: IntersectionObserver | null = null;
+
+    const ctx = gsap.context(() => {
+      const scanWords = headlineRef.current?.querySelectorAll('.js-scan-word');
+      if (scanWords && scanWords.length > 0) {
+        gsap.set(scanWords, {
+          yPercent: 116,
+          rotateX: -48,
+          scaleY: 1.08,
+          opacity: 0,
+          transformOrigin: '50% 100%'
+        });
+      }
+      if (copyRef.current) gsap.set(copyRef.current, { y: 18, opacity: 0 });
+
+      const playReveal = () => {
+        if (hasPlayed) return;
+        hasPlayed = true;
+        revealObserver?.disconnect();
+
+        const tl = gsap.timeline();
+
+        if (scanWords && scanWords.length > 0) {
+          tl.to(
+            scanWords,
+            {
+              yPercent: 0,
+              rotateX: 0,
+              scaleY: 1,
+              opacity: 1,
+              duration: 0.9,
+              stagger: 0.085,
+              ease: 'power4.out',
+              force3D: true,
+              clearProps: 'transform'
+            },
+            0
+          );
+        }
+
+        if (copyRef.current) {
+          tl.to(copyRef.current, { y: 0, opacity: 1, duration: 0.75, ease: 'power3.out' }, 0.24);
+        }
+      };
+
+      const triggerEl = headlineRef.current ?? container;
+      ScrollTrigger.create({
+        trigger: triggerEl,
+        start: 'top 85%',
+        once: true,
+        onEnter: playReveal,
+        onEnterBack: playReveal
+      });
+
+      revealObserver = new IntersectionObserver(
+        ([entry]) => {
+          if (entry.isIntersecting) {
+            playReveal();
+          }
+        },
+        { rootMargin: '0px 0px -12% 0px', threshold: 0.2 }
+      );
+      revealObserver.observe(triggerEl);
+    }, containerRef);
 
     const sweepTl = gsap.timeline({ repeat: -1, yoyo: true, paused: true });
     sweepTl.fromTo(
@@ -61,7 +132,9 @@ export const BarcodeScannerScene: React.FC = () => {
 
     return () => {
       observer.disconnect();
+      revealObserver?.disconnect();
       sweepTl.kill();
+      ctx.revert();
     };
   }, []);
 
@@ -94,14 +167,24 @@ export const BarcodeScannerScene: React.FC = () => {
 
       {/* Main Display Headline on isolated GPU plane so cursor & laser movement never re-rasterize glyph layers */}
       <div
-        className="relative z-[3] w-full max-w-[1360px] mx-auto my-auto max-[900px]:my-0 py-8 max-[900px]:py-0 [transform:translateZ(0)] [backface-visibility:hidden]"
+        className="relative z-[3] w-full max-w-[1360px] mx-auto my-auto max-[900px]:my-0 py-8 max-[900px]:py-0 [transform:translateZ(0)] [backface-visibility:hidden] [perspective:1000px]"
         data-motion="giant-type"
       >
         <h2
+          ref={headlineRef}
           className="font-display text-[clamp(6rem,21vw,19.5rem)] max-[900px]:text-[clamp(4.4rem,21vw,8.5rem)] leading-[0.86] tracking-[-0.025em] uppercase text-[#111114] -ml-[0.028em] m-0"
           aria-label="Scan it."
         >
-          Scan<span className="inline-block w-[0.14em]" aria-hidden="true" />it<span className="text-[#F59E0B]">.</span>
+          <span className="inline-block overflow-hidden align-bottom pb-[0.1em] -mb-[0.1em] pt-[0.04em] -mt-[0.04em]">
+            <span className="js-scan-word inline-block will-change-transform">Scan</span>
+          </span>
+          <span className="inline-block w-[0.14em]" aria-hidden="true" />
+          <span className="inline-block overflow-hidden align-bottom pb-[0.1em] -mb-[0.1em] pt-[0.04em] -mt-[0.04em]">
+            <span className="js-scan-word inline-block will-change-transform">it</span>
+          </span>
+          <span className="inline-block overflow-hidden align-bottom pb-[0.1em] -mb-[0.1em] pt-[0.04em] -mt-[0.04em]">
+            <span className="js-scan-word inline-block will-change-transform text-[#F59E0B]">.</span>
+          </span>
         </h2>
       </div>
 
@@ -110,7 +193,7 @@ export const BarcodeScannerScene: React.FC = () => {
         className="relative z-[4] w-full max-w-[1360px] mx-auto pt-6 [transform:translateZ(0)] [backface-visibility:hidden]"
         data-motion="supporting-text"
       >
-        <p className="font-serif text-[clamp(1.08rem,1.4vw,1.3rem)] leading-[1.52] text-[#111114]/90 max-w-[460px] m-0">
+        <p ref={copyRef} className="font-serif text-[clamp(1.08rem,1.4vw,1.3rem)] leading-[1.52] text-[#111114]/90 max-w-[460px] m-0">
           Scan a barcode quickly and add food to your daily log in Maxiii.
         </p>
       </div>

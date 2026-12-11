@@ -1,7 +1,7 @@
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTransition } from './TransitionContext';
-import { getLenis } from '../hooks/useLenis';
+import { getLenis, scrollToSectionById } from '../hooks/useLenis';
 
 export interface TransitionLinkProps
   extends Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'href' | 'className' | 'children'> {
@@ -17,9 +17,15 @@ export const TransitionLink = React.forwardRef<HTMLAnchorElement, TransitionLink
     const navigate = useNavigate();
     const { state, navigateWithTransition } = useTransition();
 
-    const [targetPath, hash] = to.split('#');
-    const normalizedCurrent = location.pathname.replace(/\/+$/, '') || '/';
-    const normalizedTargetPath = (targetPath || '/').replace(/\/+$/, '') || '/';
+    const [rawTargetPath, rawHash] = to.split('#');
+    const normLoc = location.pathname.replace(/\/+$/, '') || '/';
+    const normalizedCurrent =
+      normLoc === '/training' || normLoc === '/scanner' || normLoc === '/join' ? '/' : normLoc;
+    const rawNormTarget = (rawTargetPath || '/').replace(/\/+$/, '') || '/';
+    const isSectionAlias =
+      rawNormTarget === '/training' || rawNormTarget === '/scanner' || rawNormTarget === '/join';
+    const normalizedTargetPath = isSectionAlias ? '/' : rawNormTarget;
+    const hash = rawHash || (isSectionAlias ? rawNormTarget.slice(1) : '');
     const isSameRoute = normalizedCurrent === normalizedTargetPath;
     const isActive = isSameRoute && !hash;
 
@@ -41,16 +47,8 @@ export const TransitionLink = React.forwardRef<HTMLAnchorElement, TransitionLink
       // If clicking an in-page section hash on the current page
       if (isSameRoute && hash) {
         e.preventDefault();
-        window.history.pushState(null, '', to);
-        const targetElement = document.getElementById(hash);
-        if (targetElement) {
-          const lenis = getLenis();
-          if (lenis) {
-            lenis.scrollTo(targetElement, { offset: 0 });
-          } else {
-            targetElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }
-        }
+        navigate(`/#${hash}`);
+        scrollToSectionById(hash, { immediate: false });
         return;
       }
 

@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { prefersReducedMotion } from '../../motion/tokens';
+import { MaskedWords, animateMaskedWords } from '../../components/Motion/TextTransitions';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -181,11 +182,20 @@ function buildChartGeometry(isMobile: boolean) {
 
 export const AdaptiveTdeeScene: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const headerBandRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const leadRef = useRef<HTMLParagraphElement>(null);
   const chartRef = useRef<HTMLDivElement>(null);
   const trendPathRef = useRef<SVGPathElement>(null);
+  const noisePathRef = useRef<SVGPathElement>(null);
+  const areaClipRectRef = useRef<SVGRectElement>(null);
+  const activeHaloRef = useRef<SVGCircleElement>(null);
+  const weekNoteRef = useRef<HTMLSpanElement>(null);
   const [activeIdx, setActiveIdx] = useState<number>(WEEK_NODES.length - 1);
+  const [displayedTdee, setDisplayedTdee] = useState<number>(WEEK_NODES[WEEK_NODES.length - 1].tdee);
+  const tdeeCounterRef = useRef<{ val: number }>({ val: WEEK_NODES[WEEK_NODES.length - 1].tdee });
+  const hasEnteredGraphRef = useRef(false);
+  const hasMountedWeekRef = useRef(false);
   const [isMobile, setIsMobile] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.matchMedia('(max-width: 640px)').matches : false
   );
@@ -201,76 +211,445 @@ export const AdaptiveTdeeScene: React.FC = () => {
 
   const chart = useMemo(() => buildChartGeometry(isMobile), [isMobile]);
 
-  useEffect(() => {
-    if (prefersReducedMotion() || !containerRef.current) return;
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    if (prefersReducedMotion() || !container) return;
+
+    let hasPlayedHeader = false;
+    let hasPlayedGraph = false;
+    let headerObserver: IntersectionObserver | null = null;
+    let graphObserver: IntersectionObserver | null = null;
+    let visibilityObserver: IntersectionObserver | null = null;
+    let haloTween: gsap.core.Tween | null = null;
 
     const ctx = gsap.context(() => {
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: containerRef.current,
-          start: 'top 86%',
-          once: true
-        }
-      });
+      const titleWords = titleRef.current?.querySelectorAll('.js-mt-word');
+      const readoutWords = chartRef.current?.querySelectorAll('.js-graph-readout');
+      const weekLabels = chartRef.current?.querySelectorAll('.js-graph-week-label');
+      const weekGuides = chartRef.current?.querySelectorAll('.js-graph-week-guide');
+      const obsDots = chartRef.current?.querySelectorAll('.js-graph-obs-dot');
+      const weekNodes = chartRef.current?.querySelectorAll('.js-graph-week-node');
+      const baselineEl = chartRef.current?.querySelector('.js-graph-baseline');
+      const refLineEl = chartRef.current?.querySelector('.js-graph-refline');
+      const activeOverlayEl = chartRef.current?.querySelector('.js-graph-active-overlay');
+      const callout1Dot = chartRef.current?.querySelector('.js-callout-1-dot');
+      const callout2Dot = chartRef.current?.querySelector('.js-callout-2-dot');
+      const callout1Texts = chartRef.current?.querySelectorAll('.js-callout-1-text');
+      const callout2Texts = chartRef.current?.querySelectorAll('.js-callout-2-text');
+      const callout1Line = chartRef.current?.querySelector<SVGPolylineElement>('.js-callout-1-line');
+      const callout2Line = chartRef.current?.querySelector<SVGPolylineElement>('.js-callout-2-line');
 
-      const titleWords = titleRef.current?.querySelectorAll('.js-tdee-word');
       if (titleWords && titleWords.length > 0) {
-        tl.fromTo(
-          titleWords,
-          { rotateX: 28, y: 34, opacity: 0, transformOrigin: '50% 100%' },
-          {
-            rotateX: 0,
-            y: 0,
-            opacity: 1,
-            duration: 0.85,
-            stagger: 0.1,
-            ease: 'power4.out'
-          },
-          0
-        );
+        gsap.set(titleWords, {
+          yPercent: 118,
+          rotateX: -48,
+          skewY: 2,
+          opacity: 0,
+          transformOrigin: '50% 100%'
+        });
       }
-
-      if (leadRef.current) {
-        tl.fromTo(
-          leadRef.current,
-          { y: 18, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.7, ease: 'power3.out' },
-          0.16
-        );
+      if (leadRef.current) gsap.set(leadRef.current, { y: 18, opacity: 0 });
+      if (chartRef.current) gsap.set(chartRef.current, { y: 18, opacity: 0 });
+      if (readoutWords && readoutWords.length > 0) {
+        gsap.set(readoutWords, { yPercent: 115, opacity: 0 });
       }
-
-      if (chartRef.current) {
-        tl.fromTo(
-          chartRef.current,
-          { y: 20, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.75, ease: 'power3.out' },
-          0.2
-        );
+      if (baselineEl) gsap.set(baselineEl, { scaleX: 0, transformOrigin: '0% 50%' });
+      if (refLineEl) gsap.set(refLineEl, { opacity: 0 });
+      if (weekGuides && weekGuides.length > 0) {
+        gsap.set(weekGuides, { scaleY: 0, transformOrigin: '50% 100%' });
       }
-
+      if (obsDots && obsDots.length > 0) {
+        gsap.set(obsDots, { scale: 0, opacity: 0, transformOrigin: '50% 50%' });
+      }
+      if (weekNodes && weekNodes.length > 0) {
+        gsap.set(weekNodes, { scale: 0, opacity: 0, transformOrigin: '50% 50%' });
+      }
+      if (activeOverlayEl) gsap.set(activeOverlayEl, { opacity: 0 });
+      if (areaClipRectRef.current) gsap.set(areaClipRectRef.current, { attr: { width: 0 } });
+      if (weekLabels && weekLabels.length > 0) {
+        gsap.set(weekLabels, { y: 10, opacity: 0 });
+      }
+      if (callout1Dot) gsap.set(callout1Dot, { scale: 0, opacity: 0, transformOrigin: '50% 50%' });
+      if (callout2Dot) gsap.set(callout2Dot, { scale: 0, opacity: 0, transformOrigin: '50% 50%' });
+      if (callout1Texts && callout1Texts.length > 0) {
+        gsap.set(callout1Texts, { y: 12, opacity: 0 });
+      }
+      if (callout2Texts && callout2Texts.length > 0) {
+        gsap.set(callout2Texts, { y: 12, opacity: 0 });
+      }
+      if (callout1Line) {
+        const len = callout1Line.getTotalLength();
+        gsap.set(callout1Line, { strokeDasharray: len, strokeDashoffset: len });
+      }
+      if (callout2Line) {
+        const len = callout2Line.getTotalLength();
+        gsap.set(callout2Line, { strokeDasharray: len, strokeDashoffset: len });
+      }
+      if (noisePathRef.current) {
+        const len = noisePathRef.current.getTotalLength();
+        gsap.set(noisePathRef.current, { strokeDasharray: len, strokeDashoffset: len });
+      }
       if (trendPathRef.current) {
-        const trendEl = trendPathRef.current;
-        const len = trendEl.getTotalLength();
-        gsap.set(trendEl, { strokeDasharray: len, strokeDashoffset: len });
+        const len = trendPathRef.current.getTotalLength();
+        gsap.set(trendPathRef.current, { strokeDasharray: len, strokeDashoffset: len });
+      }
+
+      const playHeader = () => {
+        if (hasPlayedHeader) return;
+        hasPlayedHeader = true;
+        headerObserver?.disconnect();
+
+        const tl = gsap.timeline();
+
+        if (titleRef.current) {
+          animateMaskedWords(titleRef.current, tl, 0, {
+            duration: 0.92,
+            stagger: 0.09,
+            yPercent: 118,
+            rotateX: -48,
+            skewY: 2,
+            rotateZ: 0
+          });
+        }
+
+        if (leadRef.current) {
+          tl.to(leadRef.current, { y: 0, opacity: 1, duration: 0.75, ease: 'power3.out' }, 0.16);
+        }
+      };
+
+      const playGraph = () => {
+        if (hasPlayedGraph) return;
+        hasPlayedGraph = true;
+        hasEnteredGraphRef.current = true;
+        graphObserver?.disconnect();
+
+        const tl = gsap.timeline();
+
+        if (chartRef.current) {
+          tl.to(chartRef.current, { y: 0, opacity: 1, duration: 0.65, ease: 'power3.out' }, 0);
+        }
+
+        if (readoutWords && readoutWords.length > 0) {
+          tl.to(
+            readoutWords,
+            {
+              yPercent: 0,
+              opacity: 1,
+              duration: 0.72,
+              stagger: 0.05,
+              ease: 'power4.out',
+              force3D: true,
+              clearProps: 'transform'
+            },
+            0.05
+          );
+        }
+
+        if (baselineEl) {
+          tl.to(baselineEl, { scaleX: 1, duration: 0.6, ease: 'power3.out' }, 0.04);
+        }
+
+        if (weekGuides && weekGuides.length > 0) {
+          tl.to(
+            weekGuides,
+            { scaleY: 1, duration: 0.55, stagger: 0.045, ease: 'power3.out' },
+            0.08
+          );
+        }
+
+        if (refLineEl) {
+          tl.to(refLineEl, { opacity: 1, duration: 0.6, ease: 'power2.out' }, 0.25);
+        }
+
+        if (noisePathRef.current) {
+          const noiseEl = noisePathRef.current;
+          tl.to(
+            noiseEl,
+            {
+              strokeDashoffset: 0,
+              duration: 0.88,
+              ease: 'power2.inOut',
+              onComplete: () => {
+                gsap.set(noiseEl, { clearProps: 'strokeDasharray,strokeDashoffset' });
+              }
+            },
+            0.12
+          );
+        }
+
+        if (obsDots && obsDots.length > 0) {
+          tl.to(
+            obsDots,
+            {
+              scale: 1,
+              opacity: 1,
+              duration: 0.34,
+              stagger: 0.024,
+              ease: 'power3.out'
+            },
+            0.14
+          );
+        }
+
+        const targetTdee = WEEK_NODES[WEEK_NODES.length - 1].tdee;
+        tdeeCounterRef.current.val = 2150;
         tl.to(
-          trendEl,
+          tdeeCounterRef.current,
           {
-            strokeDashoffset: 0,
-            duration: 1.15,
+            val: targetTdee,
+            duration: 1.05,
             ease: 'power2.out',
-            onComplete: () => {
-              gsap.set(trendEl, { clearProps: 'strokeDasharray,strokeDashoffset' });
+            onUpdate: () => {
+              setDisplayedTdee(Math.round(tdeeCounterRef.current.val));
             }
           },
-          0.32
+          0.18
         );
-      }
+
+        if (weekLabels && weekLabels.length > 0) {
+          tl.to(
+            weekLabels,
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.48,
+              stagger: 0.055,
+              ease: 'power3.out',
+              clearProps: 'transform'
+            },
+            0.16
+          );
+        }
+
+        if (areaClipRectRef.current) {
+          tl.to(
+            areaClipRectRef.current,
+            {
+              attr: { width: chart.width },
+              duration: 1.12,
+              ease: 'power2.inOut'
+            },
+            0.22
+          );
+        }
+
+        if (trendPathRef.current) {
+          const trendEl = trendPathRef.current;
+          tl.to(
+            trendEl,
+            {
+              strokeDashoffset: 0,
+              duration: 1.12,
+              ease: 'power2.inOut',
+              onComplete: () => {
+                gsap.set(trendEl, { clearProps: 'strokeDasharray,strokeDashoffset' });
+              }
+            },
+            0.22
+          );
+        }
+
+        if (weekNodes && weekNodes.length > 0) {
+          tl.to(
+            weekNodes,
+            {
+              scale: 1,
+              opacity: 1,
+              duration: 0.4,
+              stagger: 0.16,
+              ease: 'power3.out'
+            },
+            0.24
+          );
+        }
+
+        if (activeOverlayEl) {
+          tl.to(activeOverlayEl, { opacity: 1, duration: 0.45, ease: 'power2.out' }, 1.08);
+        }
+
+        if (activeHaloRef.current) {
+          haloTween = gsap.to(activeHaloRef.current, {
+            scale: 1.38,
+            opacity: 0.1,
+            duration: 1.4,
+            repeat: -1,
+            yoyo: true,
+            ease: 'sine.inOut',
+            transformOrigin: '50% 50%',
+            delay: 1.15
+          });
+        }
+
+        if (callout1Dot) {
+          tl.to(callout1Dot, { scale: 1, opacity: 1, duration: 0.35, ease: 'power3.out' }, 0.46);
+        }
+
+        if (callout1Line) {
+          tl.to(
+            callout1Line,
+            {
+              strokeDashoffset: 0,
+              duration: 0.42,
+              ease: 'power2.out',
+              onComplete: () => {
+                gsap.set(callout1Line, { clearProps: 'strokeDasharray,strokeDashoffset' });
+              }
+            },
+            0.5
+          );
+        }
+
+        if (callout1Texts && callout1Texts.length > 0) {
+          tl.to(
+            callout1Texts,
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.58,
+              stagger: 0.06,
+              ease: 'power3.out',
+              clearProps: 'transform'
+            },
+            0.56
+          );
+        }
+
+        if (callout2Dot) {
+          tl.to(callout2Dot, { scale: 1, opacity: 1, duration: 0.35, ease: 'power3.out' }, 0.96);
+        }
+
+        if (callout2Line) {
+          tl.to(
+            callout2Line,
+            {
+              strokeDashoffset: 0,
+              duration: 0.42,
+              ease: 'power2.out',
+              onComplete: () => {
+                gsap.set(callout2Line, { clearProps: 'strokeDasharray,strokeDashoffset' });
+              }
+            },
+            1.0
+          );
+        }
+
+        if (callout2Texts && callout2Texts.length > 0) {
+          tl.to(
+            callout2Texts,
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.58,
+              stagger: 0.06,
+              ease: 'power3.out',
+              clearProps: 'transform'
+            },
+            1.06
+          );
+        }
+      };
+
+      const headerTriggerEl = headerBandRef.current ?? container;
+      ScrollTrigger.create({
+        trigger: headerTriggerEl,
+        start: 'top 86%',
+        once: true,
+        onEnter: playHeader,
+        onEnterBack: playHeader
+      });
+
+      headerObserver = new IntersectionObserver(
+        ([entry]) => {
+          if (entry.isIntersecting) playHeader();
+        },
+        { rootMargin: '0px 0px -10% 0px', threshold: 0.2 }
+      );
+      headerObserver.observe(headerTriggerEl);
+
+      const graphTriggerEl = chartRef.current ?? container;
+      ScrollTrigger.create({
+        trigger: graphTriggerEl,
+        start: 'top 86%',
+        once: true,
+        onEnter: playGraph,
+        onEnterBack: playGraph
+      });
+
+      graphObserver = new IntersectionObserver(
+        ([entry]) => {
+          if (entry.isIntersecting) playGraph();
+        },
+        { rootMargin: '0px 0px -10% 0px', threshold: 0.16 }
+      );
+      graphObserver.observe(graphTriggerEl);
+
+      visibilityObserver = new IntersectionObserver(
+        ([entry]) => {
+          if (!haloTween) return;
+          if (entry.isIntersecting) {
+            haloTween.resume();
+          } else {
+            haloTween.pause();
+          }
+        },
+        { threshold: 0.05 }
+      );
+      visibilityObserver.observe(container);
     }, containerRef);
 
-    return () => ctx.revert();
+    return () => {
+      headerObserver?.disconnect();
+      graphObserver?.disconnect();
+      visibilityObserver?.disconnect();
+      haloTween?.kill();
+      ctx.revert();
+    };
   }, []);
 
   const currentNode = chart.nodes[activeIdx] ?? chart.nodes[chart.nodes.length - 1];
+
+  useEffect(() => {
+    if (!hasMountedWeekRef.current) {
+      hasMountedWeekRef.current = true;
+      return;
+    }
+
+    const targetTdee = currentNode.tdee;
+    if (prefersReducedMotion()) {
+      tdeeCounterRef.current.val = targetTdee;
+      setDisplayedTdee(targetTdee);
+      return;
+    }
+
+    const numTween = gsap.to(tdeeCounterRef.current, {
+      val: targetTdee,
+      duration: 0.4,
+      ease: 'power3.out',
+      onUpdate: () => {
+        setDisplayedTdee(Math.round(tdeeCounterRef.current.val));
+      }
+    });
+
+    let noteTween: gsap.core.Tween | null = null;
+    if (weekNoteRef.current && hasEnteredGraphRef.current) {
+      noteTween = gsap.fromTo(
+        weekNoteRef.current,
+        { yPercent: 105, opacity: 0 },
+        {
+          yPercent: 0,
+          opacity: 1,
+          duration: 0.36,
+          ease: 'power3.out',
+          clearProps: 'transform'
+        }
+      );
+    }
+
+    return () => {
+      numTween.kill();
+      noteTween?.kill();
+    };
+  }, [activeIdx, currentNode.tdee]);
 
   return (
     <div
@@ -281,15 +660,20 @@ export const AdaptiveTdeeScene: React.FC = () => {
       {/* 12-Column Editorial Grid System matching HeroScene */}
       <div className="relative z-[2] isolate w-full max-w-[1360px] mx-auto grid grid-cols-12 max-[960px]:grid-cols-1 gap-x-8 gap-y-8 max-[960px]:gap-y-7 items-end">
         {/* Top-Left Columns (1–7): Display Headline */}
-        <div className="col-span-7 max-[960px]:col-span-1" data-motion="giant-type">
-          <div className="[perspective:900px]">
+        <div ref={headerBandRef} className="col-span-7 max-[960px]:col-span-1" data-motion="giant-type">
+          <div className="[perspective:1000px]">
             <h2
               ref={titleRef}
               aria-label="Adaptive TDEE"
               className="font-display text-[clamp(3.6rem,6.4vw,6.1rem)] max-[900px]:text-[clamp(2.7rem,11.5vw,4.3rem)] uppercase leading-[0.9] tracking-[-0.02em] text-[#111114] m-0"
             >
-              <span className="js-tdee-word inline-block">Adaptive</span>{' '}
-              <span className="js-tdee-word inline-block text-[#D97706]">TDEE</span>
+              <MaskedWords
+                segments={[
+                  { text: 'Adaptive' },
+                  { text: 'TDEE', className: 'text-[#D97706]' }
+                ]}
+                maskClassName="inline-block overflow-hidden align-bottom pb-[0.12em] -mb-[0.12em] pt-[0.06em] -mt-[0.06em] pr-[0.06em] -mr-[0.06em]"
+              />
             </h2>
           </div>
         </div>
@@ -310,27 +694,40 @@ export const AdaptiveTdeeScene: React.FC = () => {
             {/* Metric Readout & Key */}
             <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3 mb-5 max-[640px]:mb-3">
               <div className="flex items-baseline gap-3 flex-wrap">
-                <span className="font-display text-[clamp(2.6rem,3.8vw,3.5rem)] leading-none tracking-[-0.02em] text-[#111114]">
-                  {currentNode.tdee.toLocaleString('en-US')}
+                <span className="inline-block overflow-hidden align-bottom pb-[0.06em] -mb-[0.06em]">
+                  <span className="js-graph-readout inline-block font-display text-[clamp(2.6rem,3.8vw,3.5rem)] leading-none tracking-[-0.02em] text-[#111114] tabular-nums will-change-transform">
+                    {displayedTdee.toLocaleString('en-US')}
+                  </span>
                 </span>
-                <span className="font-serif italic text-[clamp(1.05rem,1.3vw,1.25rem)] text-[#111114]/78">
-                  kcal maintenance
+                <span className="inline-block overflow-hidden align-baseline pb-[0.12em] -mb-[0.12em]">
+                  <span className="js-graph-readout inline-block font-serif italic text-[clamp(1.05rem,1.3vw,1.25rem)] text-[#111114]/78 will-change-transform">
+                    kcal maintenance
+                  </span>
                 </span>
               </div>
 
               <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
                 <div className="flex items-center gap-4 font-serif italic text-[14.5px] text-[#111114]/70">
-                  <span className="inline-flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-[#111114]/45" aria-hidden="true" />
-                    Daily logs
+                  <span className="inline-block overflow-hidden align-baseline pb-[0.1em] -mb-[0.1em]">
+                    <span className="js-graph-readout inline-flex items-center gap-2 will-change-transform">
+                      <span className="w-2 h-2 rounded-full bg-[#111114]/45" aria-hidden="true" />
+                      Daily logs
+                    </span>
                   </span>
-                  <span className="inline-flex items-center gap-2 text-[#B45309]">
-                    <span className="w-4 h-[2.5px] rounded-full bg-[#D97706]" aria-hidden="true" />
-                    Maintenance trend
+                  <span className="inline-block overflow-hidden align-baseline pb-[0.1em] -mb-[0.1em]">
+                    <span className="js-graph-readout inline-flex items-center gap-2 text-[#B45309] will-change-transform">
+                      <span className="w-4 h-[2.5px] rounded-full bg-[#D97706]" aria-hidden="true" />
+                      Maintenance trend
+                    </span>
                   </span>
                 </div>
-                <span className="font-serif italic text-[17px] text-[#B45309] shrink-0">
-                  {currentNode.week} &middot; {currentNode.note}
+                <span className="inline-block overflow-hidden align-baseline pb-[0.12em] -mb-[0.12em] shrink-0">
+                  <span
+                    ref={weekNoteRef}
+                    className="js-graph-readout inline-block font-serif italic text-[17px] text-[#B45309] will-change-transform"
+                  >
+                    {currentNode.week} &middot; {currentNode.note}
+                  </span>
                 </span>
               </div>
             </div>
@@ -348,6 +745,9 @@ export const AdaptiveTdeeScene: React.FC = () => {
                     <stop offset="0%" stopColor="#D97706" stopOpacity="0.12" />
                     <stop offset="100%" stopColor="#EAE0CF" stopOpacity="0" />
                   </linearGradient>
+                  <clipPath id="tdeeRevealClip">
+                    <rect ref={areaClipRectRef} x="0" y="0" width={chart.width} height="340" />
+                  </clipPath>
                 </defs>
 
                 {/* Subtle vertical week markers */}
@@ -361,15 +761,18 @@ export const AdaptiveTdeeScene: React.FC = () => {
                     stroke="#111114"
                     strokeOpacity="0.07"
                     strokeWidth="1"
+                    className="js-graph-week-guide"
                   />
                 ))}
 
                 {/* Soft area wash & narrowing parchment confidence envelope */}
-                <path d={chart.trendAreaPath} fill="url(#tdeeWarmWash)" />
-                <path d={chart.confidenceBandPath} fill="#EAE0CF" fillOpacity="0.72" />
+                <g clipPath="url(#tdeeRevealClip)">
+                  <path d={chart.trendAreaPath} fill="url(#tdeeWarmWash)" />
+                  <path d={chart.confidenceBandPath} fill="#EAE0CF" fillOpacity="0.72" />
+                </g>
 
                 {/* Architectural baseline & 2,510 kcal maintenance reference */}
-                <line x1="0" y1={chart.baselineY} x2={chart.width} y2={chart.baselineY} stroke="#111114" strokeWidth="1.25" />
+                <line x1="0" y1={chart.baselineY} x2={chart.width} y2={chart.baselineY} stroke="#111114" strokeWidth="1.25" className="js-graph-baseline" />
                 <line
                   x1="0"
                   y1={chart.refY}
@@ -379,10 +782,12 @@ export const AdaptiveTdeeScene: React.FC = () => {
                   strokeOpacity="0.15"
                   strokeDasharray="4 6"
                   strokeWidth="1"
+                  className="js-graph-refline"
                 />
 
                 {/* Soft organic daily observations curve + discrete log dots */}
                 <path
+                  ref={noisePathRef}
                   d={chart.dailyNoisePath}
                   fill="none"
                   stroke="#111114"
@@ -399,7 +804,7 @@ export const AdaptiveTdeeScene: React.FC = () => {
                     r={chart.obsRadius}
                     fill="#111114"
                     fillOpacity="0.32"
-                    className="pointer-events-none"
+                    className="js-graph-obs-dot pointer-events-none"
                   />
                 ))}
 
@@ -415,18 +820,19 @@ export const AdaptiveTdeeScene: React.FC = () => {
 
                 {/* Callout 1: Daily refeed / water fluctuation crest at Wk 3 */}
                 <g className="pointer-events-none">
-                  <circle cx={chart.crestPt.x} cy={chart.crestPt.y} r="4" fill="#111114" />
+                  <circle cx={chart.crestPt.x} cy={chart.crestPt.y} r="4" fill="#111114" className="js-callout-1-dot" />
                   <polyline
                     points={chart.callout1.points}
                     fill="none"
                     stroke="#111114"
                     strokeWidth="1.35"
+                    className="js-callout-1-line"
                   />
                   <text
                     x={chart.callout1.textX}
                     y={chart.callout1.labelY}
                     textAnchor="end"
-                    className="font-serif italic fill-[#111114]/82"
+                    className="js-callout-1-text font-serif italic fill-[#111114]/82"
                     style={{ fontSize: chart.calloutLabelSize }}
                   >
                     Daily swings
@@ -435,7 +841,7 @@ export const AdaptiveTdeeScene: React.FC = () => {
                     x={chart.callout1.textX}
                     y={chart.callout1.valueY}
                     textAnchor="end"
-                    className="font-display fill-[#111114]"
+                    className="js-callout-1-text font-display fill-[#111114]"
                     style={{ fontSize: chart.calloutValueSize }}
                   >
                     &plusmn;350 kcal
@@ -447,18 +853,19 @@ export const AdaptiveTdeeScene: React.FC = () => {
                   className="pointer-events-none transition-opacity duration-200"
                   style={{ opacity: activeIdx === chart.nodes.length - 1 ? 1 : 0.42 }}
                 >
-                  <circle cx={chart.nodes[chart.nodes.length - 1].x} cy={chart.refY} r="4" fill="#111114" />
+                  <circle cx={chart.nodes[chart.nodes.length - 1].x} cy={chart.refY} r="4" fill="#111114" className="js-callout-2-dot" />
                   <polyline
                     points={chart.callout2.points}
                     fill="none"
                     stroke="#111114"
                     strokeWidth="1.35"
+                    className="js-callout-2-line"
                   />
                   <text
                     x={chart.callout2.textX}
                     y={chart.callout2.labelY}
                     textAnchor="end"
-                    className="font-serif italic fill-[#B45309]"
+                    className="js-callout-2-text font-serif italic fill-[#B45309]"
                     style={{ fontSize: chart.calloutLabelSize }}
                   >
                     True maintenance
@@ -467,7 +874,7 @@ export const AdaptiveTdeeScene: React.FC = () => {
                     x={chart.callout2.textX}
                     y={chart.callout2.valueY}
                     textAnchor="end"
-                    className="font-display fill-[#111114]"
+                    className="js-callout-2-text font-display fill-[#111114]"
                     style={{ fontSize: chart.calloutValueSize }}
                   >
                     2,510 kcal
@@ -493,7 +900,7 @@ export const AdaptiveTdeeScene: React.FC = () => {
                       />
 
                       {isActive && (
-                        <>
+                        <g className="js-graph-active-overlay pointer-events-none">
                           <line
                             x1={node.x}
                             y1={node.y}
@@ -503,17 +910,16 @@ export const AdaptiveTdeeScene: React.FC = () => {
                             strokeOpacity="0.45"
                             strokeDasharray="3 4"
                             strokeWidth="1.35"
-                            className="pointer-events-none"
                           />
                           <circle
+                            ref={activeHaloRef}
                             cx={node.x}
                             cy={node.y}
                             r="12"
                             fill="#F59E0B"
                             fillOpacity="0.24"
-                            className="pointer-events-none"
                           />
-                        </>
+                        </g>
                       )}
                       <circle
                         cx={node.x}
@@ -522,13 +928,13 @@ export const AdaptiveTdeeScene: React.FC = () => {
                         fill={isActive ? '#D97706' : '#F5EDDF'}
                         stroke="#111114"
                         strokeWidth="1.7"
-                        className="pointer-events-none"
+                        className="js-graph-week-node pointer-events-none"
                       />
                       <text
                         x={node.x}
                         y={chart.labelY}
                         textAnchor="middle"
-                        className={`font-serif italic pointer-events-none ${
+                        className={`js-graph-week-label font-serif italic pointer-events-none ${
                           isActive ? 'fill-[#B45309] font-semibold' : 'fill-[#111114]/65'
                         }`}
                         style={{ fontSize: chart.weekLabelSize }}

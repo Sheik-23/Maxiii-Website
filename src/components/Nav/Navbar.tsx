@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
 import maxiiiPng from '../../assets/maxiii-logo-transparent.png';
 import maxiiiWebp from '../../assets/maxiii-logo-transparent.webp';
 import { MobileMenu } from './MobileMenu';
 import { TransitionLink } from '../../transitions/TransitionLink';
+import { isNavbarRevealSuppressed } from '../../hooks/useLenis';
 
 export const Navbar: React.FC = () => {
   const [isHidden, setIsHidden] = useState(false);
@@ -13,6 +14,10 @@ export const Navbar: React.FC = () => {
   const isHiddenRef = useRef(false);
   const toggleBtnRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();
+
+  const handleCloseMobileMenu = useCallback(() => {
+    setMobileMenuOpen(false);
+  }, []);
 
   useEffect(() => {
     const norm = location.pathname.replace(/\/+$/, '') || '/';
@@ -27,8 +32,15 @@ export const Navbar: React.FC = () => {
     const updateNavbarState = () => {
       rafId = null;
       const currentY = window.scrollY;
-      const shouldHide = currentY > 120 && currentY > lastScrollY.current + 5;
-      const shouldShow = currentY < lastScrollY.current - 5 || currentY <= 80;
+
+      if (isNavbarRevealSuppressed()) {
+        lastScrollY.current = currentY;
+        return;
+      }
+
+      const delta = currentY - lastScrollY.current;
+      const shouldHide = currentY > 120 && delta > 6;
+      const shouldShow = delta < -16 || currentY <= 80;
 
       if (shouldHide && !isHiddenRef.current) {
         isHiddenRef.current = true;
@@ -68,14 +80,14 @@ export const Navbar: React.FC = () => {
         <TransitionLink
           to="/"
           className="pointer-events-auto flex items-center no-underline text-inherit [--logo-height:32px] max-[860px]:[--logo-height:28px] transition-colors duration-[400ms] focus-visible:outline-2 focus-visible:outline-current focus-visible:outline-offset-4 group"
-          aria-label="MAXIII Home"
+          aria-label="Maxiii Home"
           data-cursor="link"
         >
           <picture>
             <source srcSet={maxiiiWebp} type="image/webp" />
             <img
               src={maxiiiPng}
-              alt="MAXIII"
+              alt="Maxiii"
               className="h-[var(--logo-height,32px)] w-auto block object-contain transition-opacity duration-[300ms] group-hover:opacity-80"
               width={109}
               height={32}
@@ -126,10 +138,7 @@ export const Navbar: React.FC = () => {
 
       <MobileMenu
         isOpen={mobileMenuOpen}
-        onClose={() => {
-          setMobileMenuOpen(false);
-          toggleBtnRef.current?.focus();
-        }}
+        onClose={handleCloseMobileMenu}
         triggerRef={toggleBtnRef}
       />
     </>

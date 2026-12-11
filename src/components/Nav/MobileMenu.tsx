@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import maxiiiCreamPng from '../../assets/maxiii-cream.png';
 import maxiiiCreamWebp from '../../assets/maxiii-cream.webp';
 import { TransitionLink } from '../../transitions/TransitionLink';
+import { setLenisPaused } from '../../hooks/useLenis';
 
 interface MobileMenuProps {
   isOpen: boolean;
@@ -14,21 +15,24 @@ const MENU_DELAYS = ['0.10s', '0.16s', '0.22s', '0.28s', '0.34s'];
 export const MobileMenu: React.FC<MobileMenuProps> = ({ isOpen, onClose, triggerRef }) => {
   const overlayRef = useRef<HTMLDivElement>(null);
   const firstFocusableRef = useRef<HTMLButtonElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!isOpen) return;
 
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    setLenisPaused(true);
 
-    if (firstFocusableRef.current) {
-      firstFocusableRef.current.focus();
-    }
+    const focusRaf = requestAnimationFrame(() => {
+      firstFocusableRef.current?.focus({ preventScroll: true });
+    });
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        onClose();
-        if (triggerRef.current) triggerRef.current.focus();
+        onCloseRef.current();
+        triggerRef.current?.focus({ preventScroll: true });
       }
 
       if (e.key === 'Tab' && overlayRef.current) {
@@ -51,14 +55,15 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({ isOpen, onClose, trigger
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
+      cancelAnimationFrame(focusRaf);
       document.body.style.overflow = originalOverflow;
+      setLenisPaused(false);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen, onClose, triggerRef]);
+  }, [isOpen, triggerRef]);
 
   const handleLinkClick = () => {
     onClose();
-    if (triggerRef.current) triggerRef.current.focus();
   };
 
   const navItemClass = `${
@@ -75,13 +80,17 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({ isOpen, onClose, trigger
     <div
       id="mobile-menu"
       ref={overlayRef}
-      className={`fixed inset-0 z-[99985] bg-cream text-black flex flex-col justify-between overflow-y-auto overscroll-contain pt-[calc(20px+env(safe-area-inset-top))] px-6 md:px-10 pb-[calc(28px+env(safe-area-inset-bottom))] transition-[clip-path,opacity] duration-[500ms] ease-[var(--ease-expo)] ${
+      data-lenis-prevent
+      className={`fixed inset-0 z-[99985] bg-cream text-black flex flex-col justify-between overflow-y-auto overscroll-contain pt-[calc(20px+env(safe-area-inset-top))] px-6 md:px-10 pb-[calc(28px+env(safe-area-inset-bottom))] will-change-[clip-path,opacity] ${
         isOpen ? 'pointer-events-auto opacity-100 visible' : 'pointer-events-none opacity-0 invisible'
       }`}
       style={{
         clipPath: isOpen
-          ? 'circle(150% at calc(100% - 40px) 40px)'
-          : 'circle(0% at calc(100% - 40px) 40px)'
+          ? 'circle(150vmax at calc(100% - 40px) 40px)'
+          : 'circle(0% at calc(100% - 40px) 40px)',
+        transition: isOpen
+          ? 'clip-path 480ms var(--ease-expo), opacity 320ms ease, visibility 0s linear 0s'
+          : 'clip-path 400ms var(--ease-expo), opacity 280ms ease, visibility 0s linear 400ms'
       }}
       role="dialog"
       aria-modal="true"
@@ -89,12 +98,12 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({ isOpen, onClose, trigger
       aria-hidden={!isOpen}
     >
       <div className="flex justify-between items-center border-b border-black/12 pb-4">
-        <TransitionLink to="/" className="flex items-center no-underline min-h-[44px]" onClick={onClose} aria-label="MAXIII Home">
+        <TransitionLink to="/" className="flex items-center no-underline min-h-[44px]" onClick={onClose} aria-label="Maxiii Home">
           <picture>
             <source srcSet={maxiiiCreamWebp} type="image/webp" />
             <img
               src={maxiiiCreamPng}
-              alt="MAXIII"
+              alt="Maxiii"
               className="h-7 md:h-8 w-auto block object-contain brightness-0"
               width={109}
               height={32}
@@ -107,7 +116,7 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({ isOpen, onClose, trigger
           type="button"
           onClick={() => {
             onClose();
-            if (triggerRef.current) triggerRef.current.focus();
+            triggerRef.current?.focus({ preventScroll: true });
           }}
           className="bg-transparent border-[1.5px] border-black text-black font-sans text-[13px] font-bold tracking-[0.08em] uppercase min-h-[44px] px-4 rounded-full cursor-pointer inline-flex items-center gap-2 transition-[background-color,color,transform] duration-200 hover:bg-black hover:text-cream active:scale-95"
           aria-label="Close navigation menu"
@@ -165,7 +174,7 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({ isOpen, onClose, trigger
       </nav>
 
       <div className="border-t border-black/15 pt-4 font-sans text-[13px] text-black opacity-80 flex justify-between items-center">
-        <span>MAXIII</span>
+        <span>Maxiii</span>
         <span>Calorie and macro tracker</span>
       </div>
     </div>

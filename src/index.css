@@ -1,5 +1,5 @@
 /* ===================================================================
-   MAXIII GLOBAL DESIGN TOKENS, TAILWIND V4 THEME & BASE LAYER
+   Maxiii GLOBAL DESIGN TOKENS, TAILWIND V4 THEME & BASE LAYER
    Editorial Poster Architecture
    =================================================================== */
 
@@ -100,21 +100,9 @@
   }
 
   ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-  }
-
-  ::-webkit-scrollbar-track {
-    background: #0B0B0E;
-  }
-
-  ::-webkit-scrollbar-thumb {
-    background: #262630;
-    border-radius: 4px;
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    background: var(--color-saffron);
+    display: none;
+    width: 0;
+    height: 0;
   }
 
   html {
@@ -128,6 +116,8 @@
     overflow-x: clip;
     width: 100%;
     touch-action: manipulation;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
   }
 
   body {
@@ -136,6 +126,8 @@
     overflow-x: clip;
     background-color: var(--color-black);
     line-height: 1.5;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
   }
 
   :focus-visible {

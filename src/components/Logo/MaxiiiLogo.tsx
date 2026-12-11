@@ -26,7 +26,7 @@ export const MaxiiiLogo = forwardRef<HTMLSpanElement, MaxiiiLogoProps>(({
       className={`inline-flex items-center leading-none align-middle h-[var(--logo-height,32px)] max-[860px]:h-[var(--logo-height,28px)] w-auto shrink-0 ${className}`}
       style={customHeight ? ({ '--logo-height': customHeight, height: customHeight } as React.CSSProperties) : undefined}
       role="img"
-      aria-label="MAXIII"
+      aria-label="Maxiii"
     >
       <svg
         viewBox="0 0 940 300"

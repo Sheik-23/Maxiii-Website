@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { TransitionLink } from '../transitions/TransitionLink';
 import Seo from '../components/Seo';
+import { PageTitleReveal } from '../components/Motion/TextTransitions';
 
 const REQUEST_TYPES = [
   'General question',
@@ -133,9 +134,10 @@ export const ContactPage: React.FC = () => {
           <div className="font-mono text-[12px] font-bold uppercase tracking-[0.12em] text-saffron mb-3">
             GET IN TOUCH
           </div>
-          <h1 className="font-display text-[clamp(2.8rem,6.5vw,4.5rem)] uppercase tracking-[0.02em] leading-none mb-3.5 text-cream">
-            Contact
-          </h1>
+          <PageTitleReveal
+            text="Contact"
+            className="font-display text-[clamp(2.8rem,6.5vw,4.5rem)] uppercase tracking-[0.02em] leading-none mb-3.5 text-cream"
+          />
           <p className="font-sans text-[16px] leading-[1.6] text-[rgba(251,241,220,0.85)] m-0">
             Have a question, feedback, or a data request? Reach out directly below.
           </p>

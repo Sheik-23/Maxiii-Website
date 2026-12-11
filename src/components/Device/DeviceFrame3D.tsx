@@ -18,7 +18,7 @@ interface DeviceFrame3DProps {
 export const DeviceFrame3D: React.FC<DeviceFrame3DProps> = ({
   screenSrc = defaultScreenshot,
   screenSrcWebp = defaultScreenshotWebp,
-  alt = 'MAXIII app screen preview',
+  alt = 'Maxiii app screen preview',
   label = 'Every Macro',
   sublabel = 'Carbohydrates and fibre included by default',
   tiltIntensity = 15,
@@ -164,7 +164,7 @@ export const DeviceFrame3D: React.FC<DeviceFrame3DProps> = ({
                   <source srcSet={maxiiiCreamWebp} type="image/webp" />
                   <img
                     src={maxiiiCreamPng}
-                    alt="MAXIII"
+                    alt="Maxiii"
                     width={82}
                     height={24}
                     style={{ height: 24, width: 'auto', objectFit: 'contain' }}
@@ -183,7 +183,7 @@ export const DeviceFrame3D: React.FC<DeviceFrame3DProps> = ({
 
               <div className="relative z-[2] flex justify-between items-center font-mono text-[10px] text-[rgba(251,241,220,0.4)] tracking-[0.08em] border-t border-white/6 pt-3.5">
                 <span>IOS &amp; ANDROID</span>
-                <span>MAXIII.APP</span>
+                <span>maxiii.app</span>
               </div>
             </div>
           )}

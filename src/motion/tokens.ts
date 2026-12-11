@@ -1,5 +1,5 @@
 /**
- * MAXIII Motion System Tokens
+ * Maxiii Motion System Tokens
  * Strict adherence to the unified motion language:
  * - Three durations: 0.4s, 0.8s, 1.4s
  * - Two easings: strong ease-out for entrances, soft ease-in-out for scroll-linked movement

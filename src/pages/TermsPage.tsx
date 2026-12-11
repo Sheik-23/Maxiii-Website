@@ -1,6 +1,7 @@
 import React from 'react';
 import styles from './LegalPage.module.css';
 import Seo from '../components/Seo';
+import { PageTitleReveal } from '../components/Motion/TextTransitions';
 
 export const TermsPage: React.FC = () => {
   return (
@@ -14,7 +15,7 @@ export const TermsPage: React.FC = () => {
       <div className={styles.inner}>
         <header className={styles.legalHeader}>
           <div className={styles.legalEyebrow}>LEGAL DOCUMENTATION</div>
-          <h1 className={styles.legalTitle}>Terms and Conditions</h1>
+          <PageTitleReveal text="Terms and Conditions" className={styles.legalTitle} />
           <div className={styles.lastUpdated}>Last updated November 24, 2026</div>
         </header>
 
@@ -22,14 +23,14 @@ export const TermsPage: React.FC = () => {
 
           {/* Preamble */}
           <div className={styles.paragraph}>
-            We are <strong>MAXIII</strong> (&ldquo;<strong>Company</strong>,&rdquo; &ldquo;<strong>we</strong>,&rdquo; &ldquo;<strong>us</strong>,&rdquo; or &ldquo;<strong>our</strong>&rdquo;). We operate the website{' '}
+            We are <strong>Maxiii</strong> (&ldquo;<strong>Company</strong>,&rdquo; &ldquo;<strong>we</strong>,&rdquo; &ldquo;<strong>us</strong>,&rdquo; or &ldquo;<strong>our</strong>&rdquo;). We operate the website{' '}
             <a className={styles.inlineLink} href="https://www.maxiii.app" target="_blank" rel="noopener noreferrer">https://www.maxiii.app</a>, the{' '}
             <strong>Maxiii</strong> mobile application, and any related products or services that link to these terms (collectively, the &ldquo;<strong>Services</strong>&rdquo;). You can reach us by email at{' '}
             <a className={styles.inlineLink} href="mailto:privacy@maxiii.app">privacy@maxiii.app</a> or by post at:
           </div>
 
           <div className={styles.paragraph}>
-            These Legal Terms form a binding contract between you and <strong>MAXIII</strong> governing your access to and use of the Services. By accessing the Services, you confirm that you have read, understood, and agreed to these terms. If you do not agree, you must stop using the Services immediately.
+            These Legal Terms form a binding contract between you and <strong>Maxiii</strong> governing your access to and use of the Services. By accessing the Services, you confirm that you have read, understood, and agreed to these terms. If you do not agree, you must stop using the Services immediately.
           </div>
 
           <div className={styles.paragraph}>
@@ -108,7 +109,7 @@ export const TermsPage: React.FC = () => {
               <li className={styles.listItem}>Systematically scrape or collect data to build a database or directory without written permission.</li>
               <li className={styles.listItem}>Trick, defraud, or mislead us or other users, including attempting to obtain sensitive details like passwords.</li>
               <li className={styles.listItem}>Bypass, disable, or interfere with security features or content-copying restrictions.</li>
-              <li className={styles.listItem}>Disparage, tarnish, or harm MAXIII or the Services.</li>
+              <li className={styles.listItem}>Disparage, tarnish, or harm Maxiii or the Services.</li>
               <li className={styles.listItem}>Use information from the Services to harass, abuse, or harm others.</li>
               <li className={styles.listItem}>Misuse our support services or file false abuse reports.</li>
               <li className={styles.listItem}>Use the Services in violation of any laws or regulations.</li>
@@ -205,7 +206,7 @@ export const TermsPage: React.FC = () => {
           <section className={styles.legalSection} id="s14">
             <h2 className={styles.sectionH2}>14. LIMITATIONS OF LIABILITY</h2>
             <div className={styles.paragraph}>
-              To the maximum extent permitted by law, MAXIII and its directors, employees, or agents will not be liable for any indirect, incidental, special, consequential, or punitive damages&mdash;including lost profits, data loss, or business interruption&mdash;arising from your use or inability to use the Services. Our total liability for any cause of action is limited to the amount you paid to MAXIII in the six months preceding the claim, or INR 100 (whichever is greater).
+              To the maximum extent permitted by law, Maxiii and its directors, employees, or agents will not be liable for any indirect, incidental, special, consequential, or punitive damages&mdash;including lost profits, data loss, or business interruption&mdash;arising from your use or inability to use the Services. Our total liability for any cause of action is limited to the amount you paid to Maxiii in the six months preceding the claim, or INR 100 (whichever is greater).
             </div>
           </section>
 
@@ -213,7 +214,7 @@ export const TermsPage: React.FC = () => {
           <section className={styles.legalSection} id="s15">
             <h2 className={styles.sectionH2}>15. INDEMNIFICATION</h2>
             <div className={styles.paragraph}>
-              You agree to defend, indemnify, and hold harmless MAXIII and its officers, directors, employees, and agents from any claims, liabilities, damages, judgments, or expenses (including reasonable legal fees) arising out of your use of the Services, your Contributions, or your breach of these Legal Terms.
+              You agree to defend, indemnify, and hold harmless Maxiii and its officers, directors, employees, and agents from any claims, liabilities, damages, judgments, or expenses (including reasonable legal fees) arising out of your use of the Services, your Contributions, or your breach of these Legal Terms.
             </div>
           </section>
 
@@ -248,7 +249,7 @@ export const TermsPage: React.FC = () => {
               In order to resolve a complaint regarding the Services or to receive further information regarding use of the Services, please contact us at:
             </div>
             <div className={styles.addressBox}>
-              <strong>MAXIII</strong><br />
+              <strong>Maxiii</strong><br />
               Batlagundu Road, Begampur<br />
               Dindigul, Tamil Nadu 624002<br />
               India<br />

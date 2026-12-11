@@ -8,7 +8,7 @@ import {
   TransitionContext,
   type TransitionState
 } from './TransitionContext';
-import { resetScroll, getLenis } from '../hooks/useLenis';
+import { resetScroll, getLenis, scrollToSectionById } from '../hooks/useLenis';
 import { prefersReducedMotion } from '../motion/tokens';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -48,16 +48,27 @@ export interface TransitionProviderProps {
   children?: React.ReactNode;
 }
 
+const SECTION_ALIAS_PATHS = new Set(['/training', '/scanner', '/join']);
+
 const parsePathAndHash = (
   target: string,
   fallbackPath: string = '/'
-): { cleanPath: string; hash: string | null } => {
-  if (!target) return { cleanPath: fallbackPath, hash: null };
+): { cleanPath: string; hash: string | null; destinationUrl: string } => {
+  if (!target) return { cleanPath: fallbackPath, hash: null, destinationUrl: fallbackPath };
   const [rawPath, rawHash] = target.split('#');
   const pathPart = rawPath ? (rawPath.replace(/\/+$/, '') || '/') : fallbackPath;
+  if (SECTION_ALIAS_PATHS.has(pathPart)) {
+    const aliasHash = rawHash || pathPart.slice(1);
+    return {
+      cleanPath: '/',
+      hash: aliasHash,
+      destinationUrl: `/#${aliasHash}`
+    };
+  }
   return {
     cleanPath: pathPart,
-    hash: rawHash || null
+    hash: rawHash || null,
+    destinationUrl: rawHash ? `${pathPart === '/' ? '/' : pathPart}#${rawHash}` : pathPart
   };
 };
 
@@ -109,33 +120,25 @@ export const TransitionProvider: React.FC<TransitionProviderProps> = ({ children
     return <NotFoundPage />;
   };
 
-  const scrollToHash = useCallback((hash: string) => {
-    const el = document.getElementById(hash);
-    if (el) {
-      const lenis = getLenis();
-      if (lenis) {
-        lenis.scrollTo(el, { offset: 0 });
-      } else {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    }
+  const scrollToHash = useCallback((hash: string, immediate: boolean = false) => {
+    scrollToSectionById(hash, { immediate });
   }, []);
 
   const runRouteTransition = useCallback(
     async (targetPath: string, isPopState: boolean = false) => {
-      const { cleanPath: cleanTarget, hash } = parsePathAndHash(targetPath);
+      const { cleanPath: cleanTarget, hash, destinationUrl } = parsePathAndHash(targetPath);
       const { cleanPath: currentClean } = parsePathAndHash(activePathRef.current);
 
       // Same-page navigation (e.g. #join on current page, or re-clicking current page)
       if (cleanTarget === currentClean) {
         if (hash) {
           if (!isPopState) {
-            window.history.pushState(null, '', targetPath);
+            navigate(destinationUrl);
           }
-          scrollToHash(hash);
+          scrollToHash(hash, false);
         } else {
           if (!isPopState) {
-            window.history.pushState(null, '', targetPath);
+            navigate(destinationUrl);
           }
           const lenis = getLenis();
           if (lenis) {
@@ -220,14 +223,24 @@ export const TransitionProvider: React.FC<TransitionProviderProps> = ({ children
 
           await Promise.all([resetScroll(), chunkPromise]);
           if (!isPopState) {
-            navigate(targetPath);
+            navigate(destinationUrl);
           }
           if (isMountedRef.current) {
             setActivePath(cleanTarget);
           }
 
-          // Give DOM a frame to mount and paint new page under the saffron screen
-          await new Promise((r) => setTimeout(r, 60));
+          // Give DOM frames to mount and lay out new page under the overlay
+          await new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+          );
+
+          // Jump directly to target section while overlay still hides the viewport
+          if (hash) {
+            scrollToHash(hash, true);
+            await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+          }
+
+          ScrollTrigger.refresh();
 
           // Ensure dark-background routes do not retain PosterStack cobalt or overlay cream
           if (
@@ -257,12 +270,6 @@ export const TransitionProvider: React.FC<TransitionProviderProps> = ({ children
           }
 
           ScrollTrigger.refresh();
-
-          if (hash) {
-            setTimeout(() => {
-              scrollToHash(hash);
-            }, 60);
-          }
           return;
         }
 
@@ -288,7 +295,7 @@ export const TransitionProvider: React.FC<TransitionProviderProps> = ({ children
             tl.call(async () => {
               await Promise.all([resetScroll(), chunkPromise]);
               if (!isPopState) {
-                navigate(targetPath);
+                navigate(destinationUrl);
               }
               if (isMountedRef.current) {
                 setActivePath(cleanTarget);
@@ -298,9 +305,12 @@ export const TransitionProvider: React.FC<TransitionProviderProps> = ({ children
                 document.body.style.backgroundColor = destinationColor;
               }
               if (hash) {
-                setTimeout(() => {
-                  scrollToHash(hash);
-                }, 60);
+                requestAnimationFrame(() => {
+                  requestAnimationFrame(() => {
+                    scrollToHash(hash, true);
+                    ScrollTrigger.refresh();
+                  });
+                });
               }
             });
 
@@ -390,7 +400,7 @@ export const TransitionProvider: React.FC<TransitionProviderProps> = ({ children
           <div className="flex items-center justify-center p-6">
             <img
               src={maxiiiPng}
-              alt="MAXIII"
+              alt="Maxiii"
               className="block h-[clamp(38px,6vw,54px)] w-auto max-w-[min(240px,80vw)] object-contain select-none pointer-events-none will-change-[transform,opacity]"
               width={180}
               height={53}

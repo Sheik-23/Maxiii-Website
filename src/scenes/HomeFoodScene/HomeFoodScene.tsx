@@ -1,10 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { prefersReducedMotion } from '../../motion/tokens';
 import { DeviceFrame3D } from '../../components/Device/DeviceFrame3D';
 import homeFoodScreenshot from '../../assets/screenshots/IMG_1353.PNG';
 import homeFoodScreenshotWebp from '../../assets/screenshots/IMG_1353.webp';
+import { MaskedWords, animateMaskedWords } from '../../components/Motion/TextTransitions';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -18,84 +19,100 @@ export const HomeFoodScene: React.FC = () => {
   const bgWatermarkRef = useRef<HTMLDivElement>(null);
   const [isInView, setIsInView] = useState(true);
 
-  useEffect(() => {
-    if (prefersReducedMotion() || !containerRef.current) return;
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const viewObserver = new IntersectionObserver(
+      ([entry]) => setIsInView(entry.isIntersecting),
+      { threshold: 0.05 }
+    );
+    viewObserver.observe(container);
+
+    if (prefersReducedMotion()) {
+      return () => viewObserver.disconnect();
+    }
+
+    let hasPlayed = false;
+    let revealObserver: IntersectionObserver | null = null;
 
     const ctx = gsap.context(() => {
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: containerRef.current,
-          start: 'top 88%',
-          once: true
+      const titleWords = headlineRef.current?.querySelectorAll('.js-mt-word');
+      if (titleWords && titleWords.length > 0) {
+        gsap.set(titleWords, {
+          yPercent: 118,
+          rotateX: -38,
+          skewY: 2.8,
+          opacity: 0,
+          transformOrigin: '50% 100%'
+        });
+      }
+      if (ruleRef.current) gsap.set(ruleRef.current, { scaleX: 0, opacity: 0 });
+      if (taglineRef.current) gsap.set(taglineRef.current, { y: 20, opacity: 0 });
+      if (bodyRef.current) gsap.set(bodyRef.current, { y: 22, opacity: 0 });
+      if (phoneRef.current) gsap.set(phoneRef.current, { y: 44, scale: 0.96, opacity: 0 });
+
+      const playReveal = () => {
+        if (hasPlayed) return;
+        hasPlayed = true;
+        revealObserver?.disconnect();
+
+        const tl = gsap.timeline();
+
+        if (headlineRef.current) {
+          animateMaskedWords(headlineRef.current, tl, 0, {
+            duration: 0.94,
+            stagger: 0.09,
+            yPercent: 118,
+            rotateX: -38,
+            skewY: 2.8,
+            rotateZ: 0.8
+          });
         }
+
+        if (ruleRef.current) {
+          tl.to(ruleRef.current, { scaleX: 1, opacity: 1, duration: 0.75, ease: 'power3.out' }, 0.14);
+        }
+
+        if (taglineRef.current) {
+          tl.to(
+            taglineRef.current,
+            { y: 0, opacity: 1, duration: 0.8, ease: 'power3.out', force3D: true, clearProps: 'transform' },
+            0.18
+          );
+        }
+
+        if (bodyRef.current) {
+          tl.to(bodyRef.current, { y: 0, opacity: 0.9, duration: 0.85, ease: 'power3.out' }, 0.34);
+        }
+
+        if (phoneRef.current) {
+          tl.to(
+            phoneRef.current,
+            { y: 0, scale: 1, opacity: 1, duration: 0.9, ease: 'power3.out' },
+            0.14
+          );
+        }
+      };
+
+      const triggerEl = headlineRef.current ?? container;
+      ScrollTrigger.create({
+        trigger: triggerEl,
+        start: 'top 84%',
+        once: true,
+        onEnter: playReveal,
+        onEnterBack: playReveal
       });
 
-      const titleWords = headlineRef.current?.querySelectorAll('.js-title-word');
-      if (titleWords && titleWords.length > 0) {
-        tl.fromTo(
-          titleWords,
-          {
-            y: 32,
-            opacity: 0
-          },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.85,
-            stagger: 0.1,
-            ease: 'power4.out',
-            force3D: true,
-            clearProps: 'transform'
-          },
-          0
-        );
-      }
-
-      if (ruleRef.current) {
-        tl.fromTo(
-          ruleRef.current,
-          { scaleX: 0, opacity: 0 },
-          { scaleX: 1, opacity: 1, duration: 0.75, ease: 'power3.out' },
-          0.14
-        );
-      }
-
-      if (taglineRef.current) {
-        tl.fromTo(
-          taglineRef.current,
-          {
-            y: 20,
-            opacity: 0
-          },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.8,
-            ease: 'power3.out',
-            force3D: true,
-            clearProps: 'transform'
-          },
-          0.18
-        );
-      }
-
-      if (bodyRef.current) {
-        tl.fromTo(
-          bodyRef.current,
-          { y: 22, opacity: 0 },
-          { y: 0, opacity: 0.9, duration: 0.85, ease: 'power3.out' },
-          0.34
-        );
-      }
-
-      if (phoneRef.current) {
-        tl.fromTo(
-          phoneRef.current,
-          { y: 44, scale: 0.96, opacity: 0 },
-          { y: 0, scale: 1, opacity: 1, duration: 0.9, ease: 'power3.out' },
-          0.14
-        );
-      }
+      revealObserver = new IntersectionObserver(
+        ([entry]) => {
+          if (entry.isIntersecting) {
+            playReveal();
+          }
+        },
+        { rootMargin: '0px 0px -12% 0px', threshold: 0.2 }
+      );
+      revealObserver.observe(triggerEl);
 
       if (bgWatermarkRef.current) {
         gsap.fromTo(
@@ -105,7 +122,7 @@ export const HomeFoodScene: React.FC = () => {
             xPercent: -6,
             ease: 'none',
             scrollTrigger: {
-              trigger: containerRef.current,
+              trigger: container,
               start: 'top bottom',
               end: 'bottom top',
               scrub: true
@@ -115,14 +132,9 @@ export const HomeFoodScene: React.FC = () => {
       }
     }, containerRef);
 
-    const observer = new IntersectionObserver(
-      ([entry]) => setIsInView(entry.isIntersecting),
-      { threshold: 0.05 }
-    );
-    observer.observe(containerRef.current);
-
     return () => {
-      observer.disconnect();
+      viewObserver.disconnect();
+      revealObserver?.disconnect();
       ctx.revert();
     };
   }, []);
@@ -187,14 +199,19 @@ export const HomeFoodScene: React.FC = () => {
       <div className="relative z-[2] isolate w-full max-w-[1320px] mx-auto grid grid-cols-[1.15fr_0.85fr] max-[900px]:grid-cols-1 gap-10 max-[900px]:gap-8 items-center">
         {/* Left Editorial Stack: Giant Italic Headline + Hairline + Supporting Copy */}
         <div className="flex flex-col justify-center gap-7 max-[900px]:gap-5">
-          <div className="relative w-full pointer-events-none z-[1] select-none" data-motion="giant-type">
+          <div className="relative w-full pointer-events-none z-[1] select-none [perspective:1000px]" data-motion="giant-type">
             <h2
               ref={headlineRef}
               aria-label="Home food."
               className="font-serif italic text-[clamp(4.4rem,10.5vw,10.5rem)] max-[900px]:text-[clamp(3rem,12.5vw,6.2rem)] leading-[1.08] tracking-[-0.03em] text-[#111114] whitespace-nowrap m-0 block pl-[0.06em] pr-[0.14em]"
             >
-              <span className="js-title-word inline-block">Home</span>{' '}
-              <span className="js-title-word inline-block text-[#D97706] pl-[0.06em]">food.</span>
+              <MaskedWords
+                segments={[
+                  { text: 'Home' },
+                  { text: 'food.', className: 'text-[#D97706]' }
+                ]}
+                maskClassName="inline-block overflow-hidden align-baseline pl-[0.36em] -ml-[0.36em] pr-[0.32em] -mr-[0.32em] pt-[0.16em] -mt-[0.16em] pb-[0.4em] -mb-[0.4em]"
+              />
             </h2>
           </div>
 

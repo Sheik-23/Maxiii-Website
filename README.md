@@ -1,6 +1,6 @@
-# MAXIII  -  Marketing Website (`maxiii.app`)
+# Maxiii  -  Marketing Website (`maxiii.app`)
 
-An art-directed, cinematic, Awwwards Site of the Day caliber marketing website for **MAXIII**  -  the mobile calorie and macro tracker built for Indian food, lifters, and everyday home cooking.
+An art-directed, cinematic, Awwwards Site of the Day caliber marketing website for **Maxiii**  -  the mobile calorie and macro tracker built for Indian food, lifters, and everyday home cooking.
 
 ---
 
@@ -130,7 +130,7 @@ FORMSPREE_FORM_ID=your_form_id
 ### 1. Push to GitHub
 ```bash
 git add .
-git commit -m "feat: complete Awwwards-caliber MAXIII marketing site"
+git commit -m "feat: complete Awwwards-caliber Maxiii marketing site"
 git push origin main
 ```
 

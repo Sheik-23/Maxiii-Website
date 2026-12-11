@@ -29,6 +29,13 @@ export const Footer: React.FC = () => {
         onEnterBack: () => {
           document.documentElement.style.backgroundColor = '#000000';
           document.body.style.backgroundColor = '#000000';
+        },
+        onLeaveBack: () => {
+          const norm = window.location.pathname.replace(/\/+$/, '') || '/';
+          if (norm === '/' || norm === '/training' || norm === '/scanner' || norm === '/join') {
+            document.documentElement.style.backgroundColor = '#F5EDDF';
+            document.body.style.backgroundColor = '#F5EDDF';
+          }
         }
       });
 
@@ -67,7 +74,7 @@ export const Footer: React.FC = () => {
                 <source srcSet={maxiiiCreamWebp} type="image/webp" />
                 <img
                   src={maxiiiCreamPng}
-                  alt="MAXIII"
+                  alt="Maxiii"
                   className="h-[38px] w-auto block object-contain"
                   width={129}
                   height={38}
@@ -124,7 +131,7 @@ export const Footer: React.FC = () => {
                     href="https://www.instagram.com/maxiiiapp/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label="MAXIII on Instagram"
+                    aria-label="Maxiii on Instagram"
                     className={`${linkClass} inline-flex items-center gap-2`}
                     data-cursor="link"
                   >
@@ -152,7 +159,7 @@ export const Footer: React.FC = () => {
         </div>
 
         <div className="border-t border-[rgba(251,241,220,0.15)] pt-7 flex justify-between items-center flex-wrap gap-4 text-[13px] opacity-65">
-          <div>&copy; MAXIII. All rights reserved.</div>
+          <div>&copy; Maxiii. All rights reserved.</div>
           <div className="font-mono text-[12px]">maxiii.app</div>
         </div>
       </div>

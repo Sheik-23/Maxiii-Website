@@ -1,6 +1,6 @@
 {
-  "name": "MAXIII: Calorie & Macro Tracker",
-  "short_name": "MAXIII",
+  "name": "Maxiii: Calorie & Macro Tracker",
+  "short_name": "Maxiii",
   "description": "A mobile calorie and macro tracker. Carbohydrates and fibre included by default, cooking yield calculations, and adaptive targets.",
   "start_url": "/",
   "display": "standalone",

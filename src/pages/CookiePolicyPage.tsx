@@ -1,6 +1,7 @@
 import React from 'react';
 import styles from './CookiePolicyPage.module.css';
 import Seo from '../components/Seo';
+import { PageTitleReveal } from '../components/Motion/TextTransitions';
 
 export const CookiePolicyPage: React.FC = () => {
   return (
@@ -14,13 +15,13 @@ export const CookiePolicyPage: React.FC = () => {
       <div className={styles.inner}>
         <header className={styles.headerBlock}>
           <div className={styles.eyebrow}>LEGAL DOCUMENTATION</div>
-          <h1 className={styles.pageTitle}>COOKIE POLICY</h1>
+          <PageTitleReveal text="COOKIE POLICY" className={styles.pageTitle} />
           <div className={styles.lastUpdated}>Last updated November 24, 2026</div>
         </header>
 
         <div className={styles.contentBody}>
           <div className={styles.paragraph}>
-            This Cookie Policy explains how MAXIII (&ldquo;<strong>Company</strong>,&rdquo; &ldquo;<strong>we</strong>,&rdquo; &ldquo;<strong>us</strong>,&rdquo; and &ldquo;<strong>our</strong>&rdquo;) uses cookies and similar technologies to recognize you when you visit our website at <a target="_blank" rel="noopener noreferrer" className={styles.inlineLink} href="https://www.maxiii.app">https://www.maxiii.app</a> (&ldquo;<strong>Website</strong>&rdquo;). It explains what these technologies are and why we use them, as well as your rights to control our use of them.
+            This Cookie Policy explains how Maxiii (&ldquo;<strong>Company</strong>,&rdquo; &ldquo;<strong>we</strong>,&rdquo; &ldquo;<strong>us</strong>,&rdquo; and &ldquo;<strong>our</strong>&rdquo;) uses cookies and similar technologies to recognize you when you visit our website at <a target="_blank" rel="noopener noreferrer" className={styles.inlineLink} href="https://www.maxiii.app">https://www.maxiii.app</a> (&ldquo;<strong>Website</strong>&rdquo;). It explains what these technologies are and why we use them, as well as your rights to control our use of them.
           </div>
 
           <div className={styles.paragraph}>
@@ -45,7 +46,7 @@ export const CookiePolicyPage: React.FC = () => {
               Cookies are small data files that are placed on your computer or mobile device when you visit a website. Cookies are widely used by website owners in order to make their websites work, or to work more efficiently, as well as to provide reporting information.
             </p>
             <p className={styles.paragraph}>
-              Cookies set by the website owner (in this case, MAXIII) are called &ldquo;first-party cookies.&rdquo; Cookies set by parties other than the website owner are called &ldquo;third-party cookies.&rdquo; Third-party cookies enable third-party features or functionality to be provided on or through the website (e.g., advertising, interactive content, and analytics). The parties that set these third-party cookies can recognize your computer both when it visits the website in question and also when it visits certain other websites.
+              Cookies set by the website owner (in this case, Maxiii) are called &ldquo;first-party cookies.&rdquo; Cookies set by parties other than the website owner are called &ldquo;third-party cookies.&rdquo; Third-party cookies enable third-party features or functionality to be provided on or through the website (e.g., advertising, interactive content, and analytics). The parties that set these third-party cookies can recognize your computer both when it visits the website in question and also when it visits certain other websites.
             </p>
           </section>
 
@@ -154,7 +155,7 @@ export const CookiePolicyPage: React.FC = () => {
               If you have any questions about our use of cookies or other technologies, please contact us at:
             </p>
             <div className={styles.addressBox}>
-              MAXIII<br />
+              Maxiii<br />
               Batlagundu Road , Begampur, Dindigul<br />
               Dindigul, Tamil Nadu 624002<br />
               India

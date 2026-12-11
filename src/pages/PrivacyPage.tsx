@@ -1,6 +1,7 @@
 import React from 'react';
 import styles from './LegalPage.module.css';
 import Seo from '../components/Seo';
+import { PageTitleReveal } from '../components/Motion/TextTransitions';
 
 export const PrivacyPage: React.FC = () => {
   return (
@@ -14,13 +15,13 @@ export const PrivacyPage: React.FC = () => {
       <div className={styles.inner}>
         <header className={styles.legalHeader}>
           <div className={styles.legalEyebrow}>LEGAL DOCUMENTATION</div>
-          <h1 className={styles.legalTitle}>PRIVACY POLICY</h1>
+          <PageTitleReveal text="PRIVACY POLICY" className={styles.legalTitle} />
           <div className={styles.lastUpdated}>Last updated November 24, 2026</div>
         </header>
 
         <div className={styles.legalBody}>
           <div className={styles.paragraph}>
-            This Privacy Notice for MAXIII (&ldquo;<strong>we</strong>,&rdquo; &ldquo;<strong>us</strong>,&rdquo; or &ldquo;<strong>our</strong>&rdquo;), describes how and why we might access, collect, store, use, and/or share (&ldquo;<strong>process</strong>&rdquo;) your personal information when you use our services (&ldquo;<strong>Services</strong>&rdquo;), including when you:
+            This Privacy Notice for Maxiii (&ldquo;<strong>we</strong>,&rdquo; &ldquo;<strong>us</strong>,&rdquo; or &ldquo;<strong>our</strong>&rdquo;), describes how and why we might access, collect, store, use, and/or share (&ldquo;<strong>process</strong>&rdquo;) your personal information when you use our services (&ldquo;<strong>Services</strong>&rdquo;), including when you:
           </div>
 
           <ul className={styles.list}>
@@ -712,7 +713,7 @@ export const PrivacyPage: React.FC = () => {
             </ul>
 
             <div className={styles.paragraph}>
-              To exercise these rights or raise a grievance, email <a className={styles.inlineLink} target="_blank" rel="noopener noreferrer" href="mailto:privacy@maxiii.app">privacy@maxiii.app</a> or use the contact form at <a className={styles.inlineLink} target="_blank" rel="noopener noreferrer" href="https://www.maxiii.app/contact">https://www.maxiii.app/contact</a>. We will respond within a reasonable time and in any case within the period required by law. If you are not satisfied with our response, you may complain to the Data Protection Board of India. MAXIII is intended for people aged 18 and over. We do not knowingly collect personal data from children.
+              To exercise these rights or raise a grievance, email <a className={styles.inlineLink} target="_blank" rel="noopener noreferrer" href="mailto:privacy@maxiii.app">privacy@maxiii.app</a> or use the contact form at <a className={styles.inlineLink} target="_blank" rel="noopener noreferrer" href="https://www.maxiii.app/contact">https://www.maxiii.app/contact</a>. We will respond within a reasonable time and in any case within the period required by law. If you are not satisfied with our response, you may complain to the Data Protection Board of India. Maxiii is intended for people aged 18 and over. We do not knowingly collect personal data from children.
             </div>
           </section>
 
@@ -734,7 +735,7 @@ export const PrivacyPage: React.FC = () => {
             </div>
 
             <div className={styles.addressBox}>
-              MAXIII<br />
+              Maxiii<br />
               Batlagundu Road , Begampur, Dindigul<br />
               Dindigul, Tamil Nadu 624002<br />
               India

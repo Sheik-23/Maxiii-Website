@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { HeroScene } from '../scenes/HeroScene/HeroScene';
 import { MacrosScene } from '../scenes/MacrosScene/MacrosScene';
 import { AdaptiveTdeeScene } from '../scenes/AdaptiveTdeeScene/AdaptiveTdeeScene';
@@ -10,18 +12,22 @@ import { BarcodeScannerScene } from '../scenes/BarcodeScannerScene/BarcodeScanne
 import { JoinScene } from '../scenes/JoinScene/JoinScene';
 import { PosterStack, type PosterItem } from '../components/PosterStack/PosterStack';
 import { POSTER_COLORS } from '../config/tokens';
-import { getLenis } from '../hooks/useLenis';
+import { scrollToSectionById } from '../hooks/useLenis';
 import Seo from '../components/Seo';
+
+gsap.registerPlugin(ScrollTrigger);
 
 export const HomePage: React.FC = () => {
   const location = useLocation();
+  const navigate = useNavigate();
+  const hasHandledInitialScrollRef = React.useRef(false);
 
   useEffect(() => {
-    const pathTarget = location.pathname.replace(/^\//, '').toLowerCase();
+    const pathTarget = location.pathname.replace(/\/+$/, '').replace(/^\//, '').toLowerCase();
     const hashTarget = location.hash.replace(/^#/, '').toLowerCase();
 
     if (['training', 'scanner', 'join'].includes(pathTarget)) {
-      window.history.replaceState(null, '', `/#${pathTarget}`);
+      navigate(`/#${pathTarget}`, { replace: true });
     }
 
     const scrollTarget = ['training', 'scanner', 'join'].includes(pathTarget)
@@ -30,21 +36,25 @@ export const HomePage: React.FC = () => {
         ? hashTarget
         : null;
 
-    if (scrollTarget) {
-      const el = document.getElementById(scrollTarget);
-      if (el) {
-        const timer = setTimeout(() => {
-          const lenis = getLenis();
-          if (lenis) {
-            lenis.scrollTo(el, { offset: 0 });
-          } else {
-            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }
-        }, 50);
-        return () => clearTimeout(timer);
-      }
+    if (scrollTarget && !hasHandledInitialScrollRef.current) {
+      hasHandledInitialScrollRef.current = true;
+      let cancelled = false;
+      const raf1 = requestAnimationFrame(() => {
+        if (cancelled) return;
+        requestAnimationFrame(() => {
+          if (cancelled) return;
+          scrollToSectionById(scrollTarget, { immediate: true });
+          ScrollTrigger.refresh();
+        });
+      });
+      return () => {
+        cancelled = true;
+        cancelAnimationFrame(raf1);
+      };
     }
-  }, [location.pathname, location.hash]);
+
+    hasHandledInitialScrollRef.current = true;
+  }, [location.pathname, location.hash, navigate]);
 
   const posters: PosterItem[] = useMemo(
     () => [
@@ -86,7 +96,8 @@ export const HomePage: React.FC = () => {
       {
         id: 'join',
         component: <JoinScene />,
-        color: POSTER_COLORS.warmCream
+        color: POSTER_COLORS.warmCream,
+        skipScrollLock: true
       }
     ],
     []
